@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Builder, disposeGroup as disposeSwell } from '../core/builder.js';
-import { swell as buildSwell, resolvePalette } from './props.js';
+import { resolvePalette } from './props.js';
+import { swell as buildSwell } from './soda/mechanics.js';
 import { capperHead } from './plant.js';
 import { CHUNK_LEN, LANE_X, buildChunk, pickPattern } from './chunks.js';
 import { CellPool, RelayPool, FinishGate, PowerPool } from './pickups.js';
@@ -38,39 +39,24 @@ function relayEvery(zone) {
  * a move that outranges its spacing, one axis over.
  */
 /**
- * One step of a pastel rainbow, as a drop-in replacement for a zone's colours.
- *
- * Saturation is deliberately low and lightness high: at full saturation this
- * is a clown, and the brief has been bubblegum from the first line. The road
- * stays dark in every step, because the obstacles are read against it and a
- * pale road would swallow them.
+ * One step round the wheel, as a drop-in replacement for a zone's colours.
+ * Same roles as a zone's own palette: four flavours, silver, and a bright cap.
  */
-function pastelStep(i, n) {
+function flavourStep(i, n) {
   const hue = (i / n) * 360;
-  // COMMAS. three.js parses `hsl(h, s%, l%)` and nothing else — the modern
-  // comma-free CSS form silently fails to match its regex and leaves the colour
-  // white. Every chunk in this zone was built from unparsed strings, which is
-  // why the finale came out grey however hard the saturation was pushed.
+  // Commas: three.js does not parse the space-separated form of hsl().
   const h = (deg, sat, light) => `hsl(${Math.round((hue + deg) % 360)}, ${sat}%, ${light}%)`;
-  // NEON, not pastel. The first version desaturated everything to avoid a
-  // bloom blowout and produced grey — which is the failure it was trying to
-  // avoid, arrived at from the other side. What blows out is LIGHTNESS, so
-  // saturation goes to the ceiling and lightness is what stays in check: a
-  // 95%-saturated colour at 52% lightness is vivid and bloom-safe, while the
-  // same hue at 85% lightness is white however saturated you claim it is.
   return {
     colors: {
-      road: h(0, 60, 10),
-      kerb: h(24, 96, 62),
-      deck: h(340, 78, 28),
-      edge: h(160, 100, 52),
-      lane: h(40, 96, 66),
-      accent: h(0, 100, 60),
-      accentGlow: h(200, 100, 54),
+      road: h(0, 95, 60),
+      kerb: '#e6ebfa',
+      deck: h(350, 60, 80),
+      edge: h(160, 85, 56),
+      lane: h(0, 40, 66),
+      accent: h(40, 100, 66),
+      accentGlow: h(200, 100, 58),
     },
-    // Wide spread of lightness across the six, so a row of buildings has edges
-    // against itself instead of merging into one mass.
-    facades: [h(0, 92, 58), h(46, 88, 70), h(92, 90, 46), h(300, 94, 62), h(200, 90, 40), h(140, 86, 54)],
+    facades: [h(0, 95, 58), h(60, 90, 58), h(130, 80, 48), h(215, 92, 62), '#e3ebfa', h(90, 100, 62)],
   };
 }
 
@@ -201,7 +187,7 @@ class SwellPool {
     this.dispose();
     if (!zone.props.movingSwell) return;
     // Built once at the origin, then cloned: every wave is the same water.
-    const b = new Builder();
+    const b = new Builder({ outward: true });
     buildSwell(b, resolvePalette(zone), 0);
     const proto = b.toGroup(this.materials);
     this.group = proto;
@@ -305,7 +291,7 @@ export class Track {
         this.rng,
         pickPattern(this.rng, rank < easy ? 0 : 2, forked.props.flight, forked.props.storm),
         this.materials,
-        donors ? { ...donors[i % donors.length], ...pastelStep(i, VARIANTS) } : forked,
+        donors ? { ...donors[i % donors.length], ...flavourStep(i, VARIANTS) } : forked,
       );
       chunk.branch = branchIndex;
       chunk.easy = rank < easy;

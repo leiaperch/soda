@@ -89,6 +89,7 @@ export class Game {
     if (this.zone && this.zone.id === zone.id) return;
     this.zone = zone;
     this.stage.applyZone(zone);
+    this.stage.materials.setStudio(zone.studio);
     this.track.setZone(zone);
     this.fizz.setZone(zone);
     this.player.dress(zone.props.soda);

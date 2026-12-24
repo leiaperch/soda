@@ -14,8 +14,8 @@ const INK = new THREE.Color('#3a1460');
 const WHITE = new THREE.Color('#fff6fb');
 const CHERRY = new THREE.Color('#ff2f6d');
 const MINT = new THREE.Color('#00bf96');
-const LEMON = new THREE.Color('#ffd23a');
-const CREAM = new THREE.Color('#ffe6f3');
+const LEMON = new THREE.Color('#c8ff3a');
+const CREAM = new THREE.Color('#dfe6f6');
 
 const CAN = { y: 1.24, z: -0.3, r: 0.165, h: 0.56 };
 /** The drink is modelled large and scaled down, so its bubbles fit a can. */
@@ -44,14 +44,14 @@ function face(b) {
 function torso(b) {
   const rows = [[1.2, 0.4, 0.34], [1.33, 0.45, 0.38], [1.46, 0.48, 0.4], [1.585, 0.44, 0.36]];
   rows.forEach(([y, w, d], i) => {
-    b.puff('gloss', 0, y, 0.0, w, 0.17, d, i === 2 ? CREAM : CHERRY, { square: 0.72, nu: 18, nv: 8 });
+    b.puff(i === 2 ? 'chrome' : 'gloss', 0, y, 0.0, w, 0.17, d, i === 2 ? CREAM : CHERRY, { square: 0.72, nu: 18, nv: 8 });
   });
   b.lathe('gloss', 0, 1.63, 0.02, [[0.11, 0], [0.15, 0.02], [0.155, 0.06], [0.12, 0.085]], 16, CREAM);
 }
 
 function canShell(b) {
   const { y, z, r, h } = CAN;
-  b.lathe('gloss', 0, y, z, [[0, 0], [r * 0.8, 0], [r * 1.03, 0.03], [r * 1.03, 0.06]], 20, LEMON);
+  b.lathe('chrome', 0, y, z, [[0, 0], [r * 0.8, 0], [r * 1.03, 0.03], [r * 1.03, 0.06]], 20, WHITE);
   b.lathe('bubble', 0, y, z, [[r, 0.05], [r, h - 0.05]], 20, WHITE);
   b.lathe('chrome', 0, y, z, [[r * 1.03, h - 0.06], [r * 1.03, h - 0.03], [r * 0.84, h], [r * 0.8, h],
     [r * 0.78, h - 0.02], [0, h - 0.02]], 20, WHITE);

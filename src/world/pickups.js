@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Builder, disposeGroup } from '../core/builder.js';
 import { resolvePalette } from './props.js';
-import { ROAD_HALF } from './chunks.js';
+import { finishLine, relayGate } from './soda/mechanics.js';
 
 const _m = new THREE.Matrix4();
 const _q = new THREE.Quaternion();
@@ -158,59 +158,8 @@ export class RelayPool {
   }
 
   _buildTemplate(zone) {
-    const pal = resolvePalette(zone);
-    const b = new Builder();
-    const half = ROAD_HALF + 1.3;
-    // Raised, and the crossbar slimmed. At 6.4 with a full-height light
-    // curtain the gate filled the middle of a phone screen and hid whatever
-    // obstacle sat just past it — you were asked to read something you could
-    // not see. A checkpoint should be unmissable at distance and out of the
-    // way up close, which means high and thin, not big and bright.
-    const top = 8.6;
-    const glow = shade(pal.accentGlow, 1.5);
-    const glow2 = shade(pal.edge, 1.45);
-
-    // pylons
-    for (const s of [-1, 1]) {
-      const x = s * half;
-      b.taper('chrome', x, 0, 0, 2.0, top, 2.0, 0.45, shade(pal.chrome, 0.92));
-      b.box('toon', x, 0, 0, 2.3, 0.5, 2.3, shade(pal.accent, 0.8));
-      for (let i = 0; i < 4; i++) {
-        b.box('emissive', x, 0.9 + i * 1.35, 0, 2.05 - i * 0.12, 0.16, 2.05 - i * 0.12, glow);
-      }
-      b.cyl('emissive', x, 0.06, 0, 1.7, 1.7, 0.1, 12, shade(glow2, 0.8));
-    }
-
-    // gantry beam and its lit underside
-    b.box('chrome', 0, top, 0, half * 2 + 2.0, 0.7, 1.4, shade(pal.chrome, 0.95));
-    b.box('emissive', 0, top - 0.14, 0, half * 2 + 0.6, 0.18, 1.5, glow);
-    for (let i = -3; i <= 3; i++) {
-      b.box('emissive', i * 2.5, top + 0.7, 0, 1.5, 0.3, 1.2, shade(pal.lane, 1.25));
-    }
-
-    // Light curtain: banded so it fades upward without needing a gradient map.
-    // Kept under 1.0 because six additive bands plus bloom will otherwise
-    // clip to a white hole, which is exactly what happens at night.
-    // Three bands, and they stop below head height. The curtain is the part
-    // that actually occludes, so it now reads as a threshold on the floor
-    // rather than as a screen hung across the road.
-    for (let i = 0; i < 3; i++) {
-      const y = 0.3 + i * 0.62;
-      const k = 1 - i / 3.4;
-      b.box('beam', 0, y, 0, half * 2 - 0.6, 0.58, 0.06, shade(glow2, 0.7 * k));
-    }
-
-    // Chevrons painted on the road, apex pointing INTO the gate (-Z).
-    for (let i = 0; i < 3; i++) {
-      const cz = 6 + i * 3.2;
-      const k = 0.55 + i * 0.22;
-      for (const s of [-1, 1]) {
-        b.at(s * 1.7, 0, cz, -s * 0.62);
-        b.box('emissive', 0, 0.04, 0, 0.55, 0.02, 4.4, shade(glow, k));
-        b.pop();
-      }
-    }
-
+    const b = new Builder({ outward: true });
+    relayGate(b, resolvePalette(zone));
     return b.toGroup(this.materials);
   }
 
@@ -264,49 +213,8 @@ export class FinishGate {
 
   setZone(zone) {
     if (this.group) { this.scene.remove(this.group); disposeGroup(this.group); }
-    const pal = resolvePalette(zone);
-    const b = new Builder();
-    const half = ROAD_HALF + 1.8;
-    const top = 7.4;
-    const gold = new THREE.Color('#ffd76a');
-    const white = new THREE.Color('#fff6e0');
-
-    for (const s of [-1, 1]) {
-      const x = s * half;
-      b.taper('chrome', x, 0, 0, 2.6, top, 2.6, 0.5, shade(white, 0.95));
-      b.box('toon', x, 0, 0, 3.0, 0.6, 3.0, shade(gold, 0.85));
-      for (let i = 0; i < 5; i++) {
-        b.box('emissive', x, 0.9 + i * 1.3, 0, 2.7 - i * 0.14, 0.2, 2.7 - i * 0.14, shade(gold, 1.35));
-      }
-      b.dome('emissive', x, top, 0, 1.2, 1.0, 10, 4, shade(white, 1.3));
-    }
-
-    // banner with a chequered strip
-    b.box('chrome', 0, top, 0, half * 2 + 2.6, 1.9, 2.2, shade(white, 0.95));
-    const cells = 18;
-    const cw = (half * 2) / cells;
-    for (let i = 0; i < cells; i++) {
-      const x = -half + cw * (i + 0.5);
-      for (let row = 0; row < 2; row++) {
-        const dark = (i + row) % 2 === 0;
-        b.box(dark ? 'toon' : 'emissive', x, top + 0.15 + row * 0.72, 1.15,
-          cw * 0.98, 0.7, 0.08, dark ? new THREE.Color('#241436') : shade(white, 1.25));
-      }
-    }
-    b.box('emissive', 0, top - 0.28, 0, half * 2 + 1.0, 0.26, 2.3, shade(gold, 1.4));
-
-    // a solid wall of light: this one you finish on, you do not pass through it
-    for (let i = 0; i < 7; i++) {
-      const y = 0.4 + i * 1.0;
-      b.box('beam', 0, y, 0, half * 2 - 0.4, 0.95, 0.06, shade(gold, 0.9 - i * 0.06));
-    }
-
-    // landing strip on the road
-    for (let i = 0; i < 6; i++) {
-      b.box('emissive', 0, 0.04, 5 + i * 3.4, ROAD_HALF * 2 - 0.6, 0.02, 1.1,
-        shade(gold, 0.35 + i * 0.11));
-    }
-
+    const b = new Builder({ outward: true });
+    finishLine(b, resolvePalette(zone));
     this.group = b.toGroup(this.materials);
     this.group.visible = false;
     this.scene.add(this.group);

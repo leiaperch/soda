@@ -22,6 +22,7 @@
 import * as THREE from 'three';
 import { Builder } from '../src/core/builder.js';
 import { buildObstacle } from '../src/world/obstacles.js';
+import { BARRIERS, BLOCKS, GATES } from '../src/world/soda/index.js';
 import { OBSTACLE, ALT_Y } from '../src/world/layout.js';
 import { panelSpec } from '../src/world/chunks.js';
 
@@ -51,23 +52,24 @@ const PAL = {
   accent: col('#ff4fa3'), accentGlow: col('#ff9ad5'), chrome: col('#cfd8e3'),
   edge: col('#5ef2c8'), lane: col('#7fd0ff'), deck: col('#8a7f9c'),
   road: col('#3a3550'), kerb: col('#e8e3f0'),
+  archTints: [col('#ff2e7a'), col('#3ad0c8')],
   facades: [col('#d86fa8'), col('#f0c46b'), col('#8fd6f2'), col('#c79bf0'), col('#fff0f8'), col('#ffd23a')],
 };
 
 /** Every form, with the contract it has to keep. */
 const FORMS = [
-  ...['fence', 'rock', 'crate', 'slab', 'log', 'hoard', 'kerbstack', 'barrels', 'cabinet', 'ridge', 'cable', 'dish', 'sixpack'].map((f) => ({ f, t: 'barrier' })),
-  ...['gantry', 'net', 'beam', 'vine', 'pipe', 'skywalk', 'scanner', 'signal', 'marquee', 'archway', 'strut', 'monitors', 'fillpipe'].map((f) => ({ f, t: 'gate' })),
-  ...['pillar', 'signtower', 'wreck', 'container', 'tree', 'press', 'mast', 'gumball', 'booth', 'crane', 'spire', 'pylon', 'transformer', 'bottle'].map((f) => ({ f, t: 'block' })),
+  ...Object.keys(BARRIERS).map((f) => ({ f, t: 'barrier' })),
+  ...Object.keys(GATES).map((f) => ({ f, t: 'gate' })),
+  ...Object.keys(BLOCKS).map((f) => ({ f, t: 'block' })),
   { f: 'hedge', t: 'hedge' }, { f: 'bumper', t: 'bumper' }, { f: 'drift', t: 'drift' },
   ...[0, 1, 2].map((alt) => ({ f: `panel(alt ${alt})`, t: 'panel', alt, spec: panelSpec(alt) })),
 ];
 
 /** Build one form alone and return the Y span of what it actually drew. */
 function extent(entry) {
-  const b = new Builder();
+  const b = new Builder({ outward: true });
   const spec = entry.spec || OBSTACLE[entry.t];
-  const kit = { barrier: 'fence', gate: 'gantry', block: 'pillar' };
+  const kit = {};
   if (entry.t === 'barrier' || entry.t === 'gate' || entry.t === 'block') kit[entry.t] = entry.f;
   buildObstacle(b, PAL, { t: entry.t, z: 0, spec }, 0, kit);
 

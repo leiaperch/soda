@@ -1,41 +1,41 @@
 # SODA — note de passation
 
-Mise à jour le 2026-12-24, pendant la refonte visuelle « Sous pression ». Tout ce
-qui suit est ce qu'on ne peut pas déduire du code ni de l'historique git.
+Mise à jour le 2026-12-24, refonte visuelle « Sous pression » posée sur les 15
+zones. Tout ce qui suit est ce qu'on ne peut pas déduire du code ni de
+l'historique git.
 
 ---
 
 ## En cours : refonte visuelle « Sous pression »
 
-Un monde de plastique soufflé translucide rempli de soda. Une zone, un parfum :
-chacune a son liquide, son contenant et sa silhouette, sans tours communes.
-Mécaniques, musiques et parcours ne changent pas.
+Un monde Y2K de plastique translucide, de chrome et de plaques irisées, rempli
+de soda. Une zone, un parfum : chacune a son liquide, son contenant et sa
+silhouette. Mécaniques, musiques et parcours ne changent pas.
 
-**État : THE BOTTLING PLANT est la zone pilote, faite, en attente du jugement de
-Léïa. Rien n'est commité.** Les 14 autres zones attendent son accord.
-Comparaison : `shots/bottling-avant-apres.png` ; les 15 zones d'origine :
-`shots/avant-rebuild.png` (dossier ignoré par git).
+**État : les 15 zones sont faites, commitées en local, pas poussées. Léïa doit
+encore juger la version Y2K.** Elle a validé la zone pilote, puis refusé une
+première extension : « un peu trop candy land et pas assez Y2K ». Ne pas
+revenir aux rayures, bouées, sucettes, agrumes, matelas gonflables et pastels
+laiteux. Comparaison : `shots/avant-apres-y2k.png` (dossier ignoré par git).
 
-- `props.soda: true` sur une zone active tout : normales sortantes du `Builder`,
-  tenue de la coursière (`game/kit.js`), bulles et mousse (`world/fizz.js`).
-- `render/soda.js` : matières `gloss`, `gel`, `bubble`, `soda`, `lake`. Le décor
-  du pilote est dans `world/plant.js`.
-- `zone.bloom` règle le bloom par zone. Avec le réglage commun (seuil 0,95), le
-  plastique brillant brûlait 45 % de l'image.
-- **Normales inversées.** `Builder.tri()` range des normales opposées au sens
-  des faces, donc les 14 autres zones sont éclairées à l'envers (dessus des
-  routes presque noir). Leurs palettes sont réglées sur ce défaut : le corriger
-  se fait zone par zone, avec l'option `outward`.
-- Les matières appliquent la courbure du monde, donc aussi `uHill`. La tenue de
-  la coursière les porte : à vérifier avant d'activer `soda` sur une zone à
-  relief (`hill`), où `player.root` est déjà soulevé en JS.
+- `props.soda: true` active normales sortantes du `Builder`, tenue de la
+  coursière (`game/kit.js`), bulles et mousse (`world/fizz.js`).
+- `render/soda.js` porte les matières, dont `chrome` (son propre reflet, cuit
+  par zone) et `pearl` (film irisé, teinté par la couleur de la zone).
+- Formes communes dans `world/soda/vessels.js`, un fichier par zone à côté.
+- `zone.bloom` règle le bloom par zone : avec le seuil commun, le plastique
+  brillant brûlait 45 % de l'image.
 - Pas de bouteille galbée ni de vague blanche sur canette : trop proches d'une
   marque déposée.
 
-Corrections de collision du même lot : marteaux et pads qui restaient actifs
-derrière la joueuse, marteau dessiné 1,60 m trop bas, obstacles du pont de THE
-STORM touchés depuis la route. `node tools/sim-presses.mjs` sort en erreur si un
-marteau frappe à distance.
+Contrôles, à relancer après chaque retouche :
+
+- `node tools/audit-hitboxes.mjs` : 45 formes, 0 hors gabarit.
+- `node tools/audit-chunks.mjs` : budget de 36 000 triangles par tronçon. The
+  Ring et The Market sont juste dessous.
+- `node tools/sim-presses.mjs` : sort en erreur si un marteau frappe à distance.
+- Temps d'image : rendre 12 images puis un seul `readPixels`. Un `readPixels`
+  par image ajoute environ 20 ms d'attente et donne 28 ms partout.
 
 ## Où en est le jeu
 
@@ -99,10 +99,11 @@ Déploiement Pages : `gh workflow run pages.yml` (manuel, volontaire).
 
 ## Ce qui reste ouvert dans le code
 
-1. **Le Bottling Plant refait reste à juger en jouant.** Vérifié en simulation
-   et par un parcours automatique complet, pas à la main, ni sur téléphone.
-2. Les obstacles tiennent tous dans leur boîte (`node tools/audit-hitboxes.mjs`,
-   46 formes, 0 dépassement).
+1. **Les 15 zones refaites restent à juger en jouant.** Vérifiées en simulation
+   et par un parcours automatique complet, ni à la main, ni sur téléphone.
+2. **Textes et visuels du store périmés.** `index.html`, le manifeste et
+   `store/` parlent encore de ville pastel et de bubblegum, et les captures
+   montrent l'ancien décor.
 3. **La descente perpétuelle du Core** (`drop: 0.22`) a une histoire de trois
    versions ratées documentée dans `zones.js`. Elle est active et validée
    visuellement, mais c'est le réglage le plus fragile du projet.

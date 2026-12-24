@@ -30,33 +30,32 @@ export const ZONES = [
     length: 1400,
     track: 'audio/sugar-crash.mp3',
     sky: [
-      [0.00, '#2a1450'], [0.28, '#7a3d9c'], [0.50, '#ff7ac6'],
-      [0.68, '#ffb27a'], [0.82, '#ffe9c9'], [1.00, '#7ff0d4'],
+      [0.00, '#101a6e'], [0.22, '#2f52d8'], [0.40, '#7fb2ff'],
+      [0.50, '#f2f7ff'], [0.60, '#ffa8dc'], [1.00, '#4a3ac0'],
     ],
-    fog: { color: '#ff9fd0', near: 230, far: 400 },
-    sun: { color: '#fff0d8', intensity: 2.4 },
-    hemi: { sky: '#ffd9f0', ground: '#4a2a7a', intensity: 0.38 },
-    backdrop: { sun: '#fff4d6', halo: '#ffb27a', arc: '#e6c9ff', planet: '#8f6fd6' },
+    fog: { color: '#a8c8ff', near: 70, far: 330 },
+    bloom: { strength: 0.32, radius: 0.5, threshold: 1.35 },
+    sun: { color: '#fff4fa', intensity: 1.25 },
+    hemi: { sky: '#f0f6ff', ground: '#8a90e0', intensity: 0.6 },
+    studio: ['#ffffff', '#cfdcff', '#5a5ad0'],
+    backdrop: { sun: '#fffafd', halo: '#7fb2ff', arc: '#e8f0ff', planet: '#ff4fa8' },
     colors: {
-      road: '#3b2360',
-      kerb: '#f7e3cf',
-      deck: '#8b6fd0',
-      edge: '#ff7ac6',
-      lane: '#fff2e0',
-      accent: '#ffd6ef',
-      accentGlow: '#ff7ac6',
+      road: '#ff3a92',
+      kerb: '#e6edfb',
+      deck: '#8fa8f0',
+      edge: '#3fe0ff',
+      lane: '#8fa6e6',
+      accent: '#c8ff3a',
+      accentGlow: '#ff2f96',
     },
-    facades: ['#ffc2e2', '#c9b6ff', '#a8ecda', '#ffd9b0', '#e9d5ff', '#bfe3ff'],
+    facades: ['#ff2f8e', '#ff8a2a', '#22d0ff', '#7a5cff', '#e3ebfa', '#c8ff3a'],
     props: {
-      road: 'street',
+      decor: 'ring', soda: true,
       powers: [],
-      obstacleKit: { barrier: 'fence', gate: 'gantry', block: 'pillar' },
-      arches: 'round', archEvery: 24, archTint: ['#ff7ac6', '#7ff0d4', '#b79bff'],
-      lampEvery: 12, streetEvery: 16, billboardChance: 0.7,
-      palmChance: 0.5, podChance: 0.5, stallChance: 0,
-      skylineChance: 0.72, backRowChance: 0.55, waterSides: false,
+      obstacleKit: { barrier: 'floats', gate: 'noodles', block: 'stack' },
+      archTint: ['#ff2f96', '#22d0ff', '#7a5cff'],
       curve: 0.00030,
-      lotMin: 8, lotMax: 16, towerStacks: [2, 4], feature: null,
+      feature: null,
     },
   },
 
@@ -70,38 +69,37 @@ export const ZONES = [
     length: 1900,
     track: 'audio/surf-punk.mp3',
     sky: [
-      [0.00, '#0e3f74'], [0.20, '#2f8fc0'], [0.36, '#8fd8e8'],
-      [0.47, '#ffd9a0'], [0.54, '#ff9d6e'], [0.72, '#ffc9a0'], [1.00, '#ffe9d0'],
+      [0.00, '#003a8c'], [0.22, '#0a86e0'], [0.40, '#5fd4ff'],
+      [0.50, '#f4fbff'], [0.60, '#ffb060'], [1.00, '#0a5f9a'],
     ],
-    fog: { color: '#ffd0a0', near: 210, far: 380 },
-    sun: { color: '#fff0cf', intensity: 2.7 },
-    hemi: { sky: '#bfe8ff', ground: '#2f6f8f', intensity: 0.5 },
-    backdrop: { sun: '#fff3cf', halo: '#ff9d6e', arc: '#cfeaff', planet: '#6fc6d6' },
+    fog: { color: '#8fdcff', near: 70, far: 330 },
+    bloom: { strength: 0.32, radius: 0.5, threshold: 1.35 },
+    sun: { color: '#fff4fa', intensity: 1.25 },
+    hemi: { sky: '#f0fbff', ground: '#4aa8e0', intensity: 0.6 },
+    studio: ['#ffffff', '#b0e8ff', '#0a78b8'],
+    backdrop: { sun: '#fffafd', halo: '#5fd4ff', arc: '#f0faff', planet: '#ff7a1a' },
     colors: {
-      road: '#2f9fb0',
-      kerb: '#ffe9c2',
-      deck: '#f4d9a8',
-      edge: '#8ff0e6',
+      road: '#00a6e0',
+      kerb: '#e6f4fb',
+      deck: '#9fd8ee',
+      edge: '#d8ff3a',
       lane: '#ffffff',
-      accent: '#ffd98a',
-      accentGlow: '#ff9d6e',
+      accent: '#ff7a1a',
+      accentGlow: '#ff5a1e',
     },
-    facades: ['#fff0d2', '#ffd9b0', '#bfeef0', '#ffc6a8', '#e8f6d8', '#ffe9f2'],
+    facades: ['#ff7a1a', '#0a9cff', '#a8f02a', '#ff2f7a', '#e3f0fa', '#e0ff3a'],
     props: {
+      decor: 'shore', soda: true,
       // Open sea: no kerb, no deck, no rail, no lamps. Everything that made it
       // read as "a road with water on it" is simply not emitted.
-      road: 'sea',
       powers: ['magnet'],
-      obstacleKit: { barrier: 'rock', gate: 'net', block: 'wreck' },
-      arches: 'none', archEvery: 0, archTint: ['#7fe6ff'],
-      lampEvery: 0, streetEvery: 0, billboardChance: 0,
-      palmChance: 0, podChance: 0, stallChance: 0,
-      skylineChance: 0.22, backRowChance: 0.05, waterSides: false,
+      obstacleKit: { barrier: 'wheel', gate: 'bunting', block: 'highball' },
+      archTint: ['#3fe0ff'],
       // The swell is no longer a chunk feature: it moves, so it lives on the
       // track rather than in the geometry. `feature: null` leaves the chunks
       // to the obstacles alone.
       movingSwell: true,
-      lotMin: 14, lotMax: 26, towerStacks: [1, 2], feature: null,
+      feature: null,
     },
   },
 
@@ -118,43 +116,37 @@ export const ZONES = [
     // A brown desert is a fine desert and completely off-brief. Pink sand
     // under a mint sky is the same landform in the right language.
     sky: [
-      [0.00, '#5a2a8a'], [0.24, '#b455c8'], [0.44, '#ff86d0'],
-      [0.60, '#ffc2e2'], [0.78, '#ffe9a8'], [1.00, '#8ff0d8'],
+      [0.00, '#140a4a'], [0.22, '#5a1a9a'], [0.40, '#ff4a4a'],
+      [0.50, '#ffdcae'], [0.60, '#ffa860'], [1.00, '#6a2a80'],
     ],
-    fog: { color: '#ffb8dc', near: 200, far: 380 },
-    sun: { color: '#fff4e0', intensity: 2.6 },
-    hemi: { sky: '#ffd9f0', ground: '#c88ab0', intensity: 0.52 },
-    backdrop: { sun: '#fffbe8', halo: '#ff86d0', arc: '#d8b0ff', planet: '#8ff0d8' },
+    fog: { color: '#ffbc90', near: 70, far: 330 },
+    bloom: { strength: 0.32, radius: 0.5, threshold: 1.35 },
+    sun: { color: '#fff4fa', intensity: 1.25 },
+    hemi: { sky: '#fff4e8', ground: '#c08090', intensity: 0.6 },
+    studio: ['#ffffff', '#ffd8c0', '#b8583a'],
+    backdrop: { sun: '#fffafd', halo: '#ff9a6a', arc: '#ffe8d0', planet: '#22e0d0' },
     colors: {
-      // Pink sand, not tarmac. At #7a4a72 the toon ramp took the surface to
-      // near black and the zone became a dark road with pastel scenery beside
-      // it — which is also why its obstacles read as flat: nothing has any
-      // contrast to sit against. Same trap as THE HEARTLINE, same fix: pick it
-      // far lighter than it looks written down.
-      road: '#b06188',
-      kerb: '#ffe4f2',
-      deck: '#ffc0d8',
-      edge: '#7ff0d4',
-      lane: '#fffaf0',
-      accent: '#ffd9ee',
-      accentGlow: '#ff5db1',
+      road: '#ff7a2a',
+      kerb: '#dcd4f0',
+      deck: '#a89ae0',
+      edge: '#22e0d0',
+      lane: '#8a90b8',
+      accent: '#ffc81e',
+      accentGlow: '#ff2f8e',
     },
-    facades: ['#ffc2e2', '#ffe0b8', '#c9b6ff', '#a8ecda', '#ffd0e8', '#e8d8ff'],
+    facades: ['#ff6a1e', '#ff2f8e', '#14d8c8', '#8a5cff', '#e8ecf6', '#ffd21e'],
     props: {
-      road: 'street',
+      decor: 'dunes', soda: true,
       powers: ['magnet', 'double'],
       // The one thing no other zone has: the road actually goes up and down.
       hill: 4.6,
       // Its own landforms, not the Shore's. A sea boulder, a fishing net and a
       // half-sunk hull standing in a desert was the loudest possible sign that
       // this zone was the previous one repainted.
-      obstacleKit: { barrier: 'ridge', gate: 'archway', block: 'spire' },
-      arches: 'none', archEvery: 0, archTint: ['#ffd06a', '#ff8a3a'],
-      lampEvery: 20, streetEvery: 12, billboardChance: 0.1,
-      palmChance: 0.7, podChance: 0.15, stallChance: 0,
-      skylineChance: 0.3, backRowChance: 0.15, waterSides: false, waterRoad: false,
+      obstacleKit: { barrier: 'cubes', gate: 'rock', block: 'jar' },
+      archTint: ['#22e0d0', '#ff6a1e'],
       curve: 0.00046,
-      lotMin: 12, lotMax: 24, towerStacks: [1, 2], feature: null,
+      feature: null,
     },
   },
 
@@ -168,32 +160,31 @@ export const ZONES = [
     length: 2400,
     track: 'audio/glitch-in-the-velvet-rope.mp3',
     sky: [
-      [0.00, '#08061c'], [0.30, '#1d0f3a'], [0.52, '#4a1155'],
-      [0.70, '#8e1d63'], [0.86, '#d63b7a'], [1.00, '#2a0b3f'],
+      [0.00, '#05051a'], [0.22, '#101048'], [0.40, '#3a1a8a'],
+      [0.50, '#ff2f8e'], [0.60, '#7a1a7a'], [1.00, '#0a0a2e'],
     ],
-    fog: { color: '#4a1155', near: 150, far: 300 },
-    sun: { color: '#ffb9e6', intensity: 1.1 },
-    hemi: { sky: '#ff86d0', ground: '#140828', intensity: 0.42 },
-    backdrop: { sun: '#ffd9f2', halo: '#ff2e93', arc: '#7a4fd0', planet: '#3a1f6a' },
+    fog: { color: '#5a1f8a', near: 70, far: 330 },
+    bloom: { strength: 0.32, radius: 0.5, threshold: 1.35 },
+    sun: { color: '#fff4fa', intensity: 0.85 },
+    hemi: { sky: '#c8d0ff', ground: '#3a2a8a', intensity: 0.52 },
+    studio: ['#e8ecff', '#7a7aff', '#1a1a6a'],
+    backdrop: { sun: '#fffafd', halo: '#5a1a8a', arc: '#22e0ff', planet: '#ff9a1e' },
     colors: {
-      road: '#160c26',
-      kerb: '#3a2350',
-      deck: '#241238',
-      edge: '#ffb02e',
-      lane: '#ffe9a8',
-      accent: '#ff2e93',
-      accentGlow: '#ffb02e',
+      road: '#6a0f2e',
+      kerb: '#6a4af0',
+      deck: '#ff2f8e',
+      edge: '#ff9a1e',
+      lane: '#8f9ce0',
+      accent: '#22e0ff',
+      accentGlow: '#ff1f7a',
     },
-    facades: ['#2c1740', '#3a1d33', '#241a44', '#40203a', '#1e1436', '#35163f'],
+    facades: ['#c01f3a', '#ff1f6a', '#5a3cff', '#1fc8ff', '#dfe4f6', '#d0ff2a'],
     props: {
-      road: 'street',
+      decor: 'market', soda: true,
       powers: ['magnet', 'double', 'fizz'],
-      obstacleKit: { barrier: 'crate', gate: 'gantry', block: 'signtower' },
-      arches: 'gantry', archEvery: 16, archTint: ['#ff2e93', '#ffb02e', '#7fdcff'],
-      lampEvery: 8, streetEvery: 6, billboardChance: 1,
-      palmChance: 0.1, podChance: 0.3, stallChance: 0.9,
-      skylineChance: 0.95, backRowChance: 0.85, waterSides: false,
-      lotMin: 5, lotMax: 10, towerStacks: [3, 5], feature: 'rail',
+      obstacleKit: { barrier: 'spill', gate: 'neon', block: 'machine' },
+      archTint: ['#ff1f7a', '#ff9a1e', '#22e0ff'],
+      feature: 'rail',
     },
   },
 
@@ -211,34 +202,33 @@ export const ZONES = [
     // At 28 the arc is 4.0 m high at the hedge against a 3.2 m hedge.
     physics: { gravityScale: 0.72, maxSpeed: 28, speedRamp: 0.18 },
     sky: [
-      [0.00, '#0f3a24'], [0.26, '#1f6b3f'], [0.48, '#7fd06a'],
-      [0.66, '#ffe9a0'], [0.82, '#ffd0e4'], [1.00, '#2a5a3a'],
+      [0.00, '#002a30'], [0.22, '#04705c'], [0.40, '#3fd88a'],
+      [0.50, '#eaffd8'], [0.60, '#a0f0b8'], [1.00, '#0a5a50'],
     ],
-    fog: { color: '#9fd8a0', near: 160, far: 310 },
-    sun: { color: '#fff6d0', intensity: 2.5 },
-    hemi: { sky: '#cfffd0', ground: '#1a3d22', intensity: 0.5 },
-    backdrop: { sun: '#fff8d8', halo: '#a8e86a', arc: '#cfeeb0', planet: '#4a8a4a' },
+    fog: { color: '#9aeab8', near: 70, far: 330 },
+    bloom: { strength: 0.32, radius: 0.5, threshold: 1.35 },
+    sun: { color: '#fff4fa', intensity: 1.25 },
+    hemi: { sky: '#f4fff0', ground: '#4ab080', intensity: 0.6 },
+    studio: ['#ffffff', '#d0f8c0', '#1a9a6a'],
+    backdrop: { sun: '#fffafd', halo: '#7ff0a0', arc: '#f0fff0', planet: '#ff4fae' },
     colors: {
-      road: '#4a4436',
-      kerb: '#e8dcc0',
-      deck: '#7a8a56',
-      edge: '#5cc472',
-      lane: '#fff6d0',
-      accent: '#ff9ec8',
-      accentGlow: '#ffd84a',
+      road: '#3fd03a',
+      kerb: '#e4f2ea',
+      deck: '#a8dcb8',
+      edge: '#ff4fae',
+      lane: '#6fc08a',
+      accent: '#e6ff2a',
+      accentGlow: '#ff2f96',
     },
-    facades: ['#8fbf78', '#d8e0b0', '#6fa860', '#c8d89a', '#a8cc84', '#e8e8c8'],
+    facades: ['#9cf01e', '#14d0a8', '#ff5fb0', '#1f9a5a', '#e4f2ee', '#e6ff2a'],
     props: {
-      road: 'street',
+      decor: 'greenhouse', soda: true,
       powers: ['fizz', 'double', 'syrup'],
-      obstacleKit: { barrier: 'log', gate: 'vine', block: 'tree' },
+      obstacleKit: { barrier: 'cucumber', gate: 'garland', block: 'jug' },
       // A glass vault over the track and beds spilling onto the kerb: the
       // silhouette has to change, not just the colour.
-      arches: 'glass', archEvery: 11, archTint: ['#6fe08a', '#ffe066', '#ffb0e0'],
-      lampEvery: 22, streetEvery: 6, billboardChance: 0,
-      palmChance: 0, podChance: 0, stallChance: 0, bedChance: 0.85,
-      skylineChance: 0.5, backRowChance: 0.25, waterSides: false, waterRoad: false,
-      lotMin: 8, lotMax: 16, towerStacks: [1, 2], feature: 'spring',
+      archTint: ['#9cf01e', '#14d0a8', '#ff5fb0'],
+      feature: 'spring',
     },
   },
 
@@ -257,34 +247,32 @@ export const ZONES = [
     // be played.
     physics: { gravityScale: 0.58, jumpScale: 0.88, maxSpeed: 30, speedRamp: 0.16 },
     sky: [
-      [0.00, '#04060f'], [0.26, '#0d1738'], [0.46, '#1d2f66'],
-      [0.62, '#3a5aa8'], [0.80, '#6f8fd0'], [1.00, '#101a33'],
+      [0.00, '#060a2e'], [0.22, '#152a7a'], [0.40, '#3a5ae0'],
+      [0.50, '#9fd0ff'], [0.60, '#3a5ad0'], [1.00, '#101a5a'],
     ],
-    fog: { color: '#1d2f66', near: 170, far: 330 },
-    sun: { color: '#dce8ff', intensity: 1.9 },
-    hemi: { sky: '#8fb0ff', ground: '#0a1024', intensity: 0.42 },
-    backdrop: { sun: '#e8f2ff', halo: '#5b7fd0', arc: '#9fb8e8', planet: '#2a4a8a' },
+    fog: { color: '#3f62d8', near: 70, far: 330 },
+    bloom: { strength: 0.32, radius: 0.5, threshold: 1.35 },
+    sun: { color: '#fff4fa', intensity: 0.95 },
+    hemi: { sky: '#b0ccff', ground: '#2a3a9a', intensity: 0.6 },
+    studio: ['#f0f8ff', '#90b8ff', '#1a30a8'],
+    backdrop: { sun: '#fffafd', halo: '#3a5ae0', arc: '#9fd0ff', planet: '#d8643a' },
     colors: {
-      road: '#1b2340',
-      kerb: '#c8d4ea',
-      deck: '#2a3557',
-      edge: '#7fd0ff',
-      lane: '#eaf4ff',
-      accent: '#c8d4ea',
-      accentGlow: '#ffb02e',
+      road: '#1f4fd8',
+      kerb: '#b8ccf4',
+      deck: '#6a90ea',
+      edge: '#ff9a1e',
+      lane: '#c0d4ff',
+      accent: '#dff0ff',
+      accentGlow: '#ff9a1e',
     },
-    facades: ['#3a4a72', '#5a4a6e', '#2f5a6e', '#6e5a4a', '#44557d', '#3f6a72'],
+    facades: ['#ff8a1e', '#2f7bff', '#6fd8ff', '#e0502a', '#e3ecfa', '#ffc81e'],
     props: {
+      decor: 'docks', soda: true,
       // A catwalk in vacuum with holes in it. No kerb, no deck, no ground.
-      road: 'catwalk',
       powers: ['magnet', 'fizz', 'syrup'],
-      obstacleKit: { barrier: 'crate', gate: 'beam', block: 'container' },
-      arches: 'gantry', archEvery: 26, archTint: ['#7fd0ff', '#ffb02e'],
-      lampEvery: 0, streetEvery: 0, billboardChance: 0.2,
-      palmChance: 0, podChance: 0.7, stallChance: 0,
-      skylineChance: 0.9, backRowChance: 0.5, waterSides: false, waterRoad: false,
-      lotMin: 8, lotMax: 16, towerStacks: [2, 3], feature: 'gap',
-      cargoChance: 0.8,
+      obstacleKit: { barrier: 'rolled', gate: 'taps', block: 'keg' },
+      archTint: ['#7fd0ff', '#ffb02e'],
+      feature: 'gap',
     },
   },
 
@@ -299,26 +287,27 @@ export const ZONES = [
     track: 'audio/electronicore-finale.mp3',
     physics: { startSpeed: 22, maxSpeed: 46, speedRamp: 0.26 },
     sky: [
-      [0.00, '#0a0320'], [0.28, '#2a0a55'], [0.5, '#6a12a0'],
-      [0.68, '#c81ec8'], [0.84, '#ff4ad8'], [1.00, '#1a0533'],
+      [0.00, '#08022a'], [0.22, '#1a0a6a'], [0.40, '#5a14d0'],
+      [0.50, '#ff3fe0'], [0.60, '#4a12a0'], [1.00, '#10043a'],
     ],
-    fog: { color: '#6a12a0', near: 150, far: 300 },
-    sun: { color: '#ffd6ff', intensity: 1.5 },
-    hemi: { sky: '#ff86ff', ground: '#14042a', intensity: 0.48 },
-    backdrop: { sun: '#fff0ff', halo: '#ff2ee0', arc: '#a04ae0', planet: '#4a1080' },
+    fog: { color: '#5a1ad0', near: 70, far: 330 },
+    bloom: { strength: 0.32, radius: 0.5, threshold: 1.35 },
+    sun: { color: '#fff4fa', intensity: 0.85 },
+    hemi: { sky: '#d8d0ff', ground: '#3a1a9a', intensity: 0.52 },
+    studio: ['#f0ecff', '#8a80ff', '#2a1490'],
+    backdrop: { sun: '#fffafd', halo: '#5a14d0', arc: '#00e5ff', planet: '#c8ff1e' },
     colors: {
-      road: '#1c0a34',
-      kerb: '#ffe14a',
-      deck: '#2c0f52',
+      road: '#3a12b0',
+      kerb: '#00b8f0',
+      deck: '#7a3cff',
       edge: '#00e5ff',
-      lane: '#ffe14a',
-      accent: '#ff2ee0',
-      accentGlow: '#ffe14a',
+      lane: '#a8b0ff',
+      accent: '#c8ff1e',
+      accentGlow: '#ff1fd0',
     },
-    facades: ['#3a1060', '#52157a', '#2a0c4a', '#6a1a92', '#1f0940', '#45126a'],
+    facades: ['#7a2aff', '#0a9cff', '#ff1f7a', '#a8ff1e', '#e4e4fa', '#ffd81e'],
     props: {
-      road: 'street',
-      walls: true,
+      decor: 'arcade', soda: true,
       // Every block in the authored phrases becomes a bumper, and the bar
       // burns fast enough that ignoring them is not a strategy.
       bumpers: true,
@@ -330,12 +319,9 @@ export const ZONES = [
       // the game was furnished by the tutorial. Its blocks become bumpers, so
       // `crane` is only ever seen where a bumper would be wrong.
       powers: ['double', 'fizz', 'static'],
-      obstacleKit: { barrier: 'cabinet', gate: 'marquee', block: 'crane' },
-      arches: 'round', archEvery: 12, archTint: ['#ff2ee0', '#00e5ff', '#ffe14a'],
-      lampEvery: 9, streetEvery: 9, billboardChance: 1,
-      palmChance: 0, podChance: 0.2, stallChance: 0.3,
-      skylineChance: 0.9, backRowChance: 0.7, waterSides: false, waterRoad: false,
-      lotMin: 5, lotMax: 11, towerStacks: [2, 4], feature: null,
+      obstacleKit: { barrier: 'tokens', gate: 'controls', block: 'slush' },
+      archTint: ['#ff1fd0', '#00e5ff', '#c8ff1e'],
+      feature: null,
     },
   },
 
@@ -352,40 +338,38 @@ export const ZONES = [
     track: 'audio/the-heights.mp3',
     physics: { maxSpeed: 34, speedRamp: 0.18 },
     sky: [
-      [0.00, '#2c6fd0'], [0.24, '#7fb8f0'], [0.44, '#cfe8ff'],
-      [0.60, '#ffe6f2'], [0.78, '#ffd0e4'], [1.00, '#ffffff'],
+      [0.00, '#0a3ac8'], [0.22, '#2a86ff'], [0.40, '#86ccff'],
+      [0.50, '#ffffff'], [0.60, '#d0e4ff'], [1.00, '#9ac4ff'],
     ],
-    fog: { color: '#dceaff', near: 190, far: 360 },
-    sun: { color: '#ffffff', intensity: 2.9 },
-    hemi: { sky: '#ffffff', ground: '#9fc0e8', intensity: 0.66 },
-    backdrop: { sun: '#ffffff', halo: '#ffd9ee', arc: '#dceaff', planet: '#a8c8f0' },
+    fog: { color: '#a8d0ff', near: 70, far: 330 },
+    bloom: { strength: 0.32, radius: 0.5, threshold: 1.35 },
+    sun: { color: '#fff4fa', intensity: 1.25 },
+    hemi: { sky: '#f4faff', ground: '#7aa8f0', intensity: 0.6 },
+    studio: ['#ffffff', '#c0dcff', '#4a7ae8'],
+    backdrop: { sun: '#fffafd', halo: '#c0e0ff', arc: '#ffffff', planet: '#ff3f9e' },
     colors: {
-      road: '#5a6f9e',
-      kerb: '#ffffff',
-      deck: '#b9cbe8',
-      edge: '#ff7ac6',
-      lane: '#ffffff',
-      accent: '#ffffff',
-      accentGlow: '#ff7ac6',
+      road: '#9fd0ff',
+      kerb: '#e6eefa',
+      deck: '#6a9cf4',
+      edge: '#ff3f9e',
+      lane: '#6f9ce0',
+      accent: '#ff8a2a',
+      accentGlow: '#ff2f96',
     },
-    facades: ['#ffffff', '#eaf2ff', '#ffe6f2', '#dcecff', '#fff4e8', '#e8e0ff'],
+    facades: ['#1f86ff', '#ff3f9e', '#14d8dc', '#7a6aff', '#e8eefa', '#c8ff3a'],
     props: {
+      decor: 'heights', soda: true,
       // A bare bridge, narrower than a street, with nothing at the sides.
       // deckHalf and edgeX are a pair: the drop has to be where it looks.
-      road: 'skybridge',
       deckHalf: 3.9,
       // The zone is a bridge, so its obstacles are bridge. The crane beam it
       // used to run is the object the code itself calls the ugliest in the
       // game on this palette, and a white gate against a white sky needs
       // diagonals to survive at all.
       powers: ['magnet', 'syrup', 'cream'],
-      obstacleKit: { barrier: 'cable', gate: 'strut', block: 'pylon' },
-      arches: 'none', archEvery: 0, archTint: ['#ff7ac6', '#ffffff'],
-      lampEvery: 0, streetEvery: 0, billboardChance: 0,
-      palmChance: 0, podChance: 0.2, stallChance: 0,
-      skylineChance: 0.3, backRowChance: 0.2, waterSides: false, waterRoad: false,
-      lotMin: 14, lotMax: 24, towerStacks: [3, 5], feature: 'hole',
-      cloudChance: 1,
+      obstacleKit: { barrier: 'balloons', gate: 'foil', block: 'siphon' },
+      archTint: ['#ff3f9e', '#14d8dc'],
+      feature: 'hole',
     },
   },
 
@@ -399,37 +383,37 @@ export const ZONES = [
     track: 'audio/neon-tears-in-the-void.mp3',
     physics: { startSpeed: 22, maxSpeed: 50, speedRamp: 0.3 },
     sky: [
-      [0.00, '#0a0614'], [0.4, '#160c28'], [0.7, '#2a1450'], [1.00, '#08040f'],
+      [0.00, '#140a4a'], [0.22, '#2a1a8a'], [0.40, '#5a3af0'],
+      [0.50, '#8a6aff'], [0.60, '#2a1a7a'], [1.00, '#140a4a'],
     ],
-    fog: { color: '#1a1030', near: 90, far: 210 },
-    sun: { color: '#dcd0ff', intensity: 1.5 },
-    hemi: { sky: '#b09fff', ground: '#0a0614', intensity: 0.4 },
-    backdrop: { sun: '#1a1030', halo: '#1a1030', arc: '#1a1030', planet: '#120a22' },
+    fog: { color: '#3a24b0', near: 70, far: 330 },
+    bloom: { strength: 0.32, radius: 0.5, threshold: 1.35 },
+    sun: { color: '#fff4fa', intensity: 0.95 },
+    hemi: { sky: '#d0c4ff', ground: '#4a30c0', intensity: 0.6 },
+    studio: ['#e8ecff', '#8a90ff', '#2a1ab0'],
+    backdrop: { sun: '#fffafd', halo: '#5a3af0', arc: '#8a6aff', planet: '#8a3cf0' },
     colors: {
-      road: '#211538',
-      kerb: '#8a7fc0',
-      deck: '#2e1f4d',
-      edge: '#8f6fff',
-      lane: '#e8dcff',
-      accent: '#c0a8ff',
-      accentGlow: '#00e5ff',
+      road: '#4f2fd0',
+      kerb: '#e0d4ff',
+      deck: '#a890ff',
+      edge: '#00e5ff',
+      lane: '#8a6af0',
+      accent: '#ff5ac0',
+      accentGlow: '#ff2ea0',
     },
-    facades: ['#2e1f4d', '#3a2560', '#241a44', '#422a6e', '#1e1436', '#352060'],
+    facades: ['#4a4af0', '#ff2f9e', '#1fc8ff', '#7a3cf0', '#dde4fa', '#c8ff3a'],
     props: {
+      decor: 'vault', soda: true,
       // A sealed tube: walls and a ceiling. With no sky and no skyline the
       // only thing left to read is the track, which changes everything.
-      road: 'tube',
       powers: ['double', 'magnet', 'static'],
       // No obstacleKit, on purpose. In a flight zone every obstacle in every
       // pattern is a `panel` — buildChunk rewrites them all to panelSpec — so
       // a kit here is read by nothing at all. It used to name three borrowed
       // forms and made this zone look like it had a family. Its family is the
       // grid.
-      arches: 'none', archEvery: 0, archTint: ['#00e5ff', '#8f6fff'],
-      lampEvery: 0, streetEvery: 0, billboardChance: 0,
-      palmChance: 0, podChance: 0, stallChance: 0,
-      skylineChance: 0, backRowChance: 0, waterSides: false, waterRoad: false,
-      lotMin: 6, lotMax: 10, towerStacks: [1, 2], feature: null,
+      archTint: ['#00e5ff', '#8f6fff'],
+      feature: null,
       // The whole zone is the mechanic: a 3x3 grid of lanes and altitudes.
       flight: true,
     },
@@ -451,28 +435,28 @@ export const ZONES = [
     // Blown plastic and backlit drink: the light comes from below and behind,
     // so the horizon is the brightest thing and nothing on screen is black.
     sky: [
-      [0.00, '#7a1fa0'], [0.22, '#e02f97'], [0.40, '#ff5cae'],
-      [0.50, '#ffb3dc'], [0.60, '#ff6fb8'], [1.00, '#7a2a9a'],
+      [0.00, '#14127a'], [0.22, '#4a54e0'], [0.40, '#a0a8ff'],
+      [0.50, '#f6f4ff'], [0.60, '#ffb0dc'], [1.00, '#5a50c8'],
     ],
-    fog: { color: '#ff8fcb', near: 70, far: 330 },
+    fog: { color: '#d4daff', near: 70, far: 330 },
     bloom: { strength: 0.32, radius: 0.5, threshold: 1.35 },
     sun: { color: '#fff4fa', intensity: 1.25 },
-    hemi: { sky: '#ffe3f3', ground: '#c86ad0', intensity: 0.6 },
-    backdrop: { sun: '#fffafd', halo: '#ff8cc8', arc: '#ffe0f2', planet: '#c98bff' },
+    hemi: { sky: '#f4f4ff', ground: '#8a80d8', intensity: 0.6 },
+    studio: ['#ffffff', '#d0d8ff', '#5a58c8'],
+    backdrop: { sun: '#fffafd', halo: '#a0a8ff', arc: '#f0f0ff', planet: '#ff2f8e' },
     colors: {
-      road: '#ff4f9f',         // the lake
-      kerb: '#e6d4ff',         // middle mattress
-      deck: '#c3a2ff',         // outer mattresses
-      edge: '#38e0c4',
-      lane: '#8a5fe0',         // the welds between two cells
-      accent: '#ffd1ea',
-      accentGlow: '#ff2e88',
+      road: '#ff2470',         // the lake
+      kerb: '#e6ebfa',         // middle deck
+      deck: '#b0bdec',         // outer decks
+      edge: '#14d8c0',
+      lane: '#8a98dc',         // the joints between two plates
+      accent: '#ffd21e',
+      accentGlow: '#ff1f7a',
     },
-    // Flavours, in order: cherry, grape, blue raspberry, mint, cream, lemon.
-    facades: ['#ff2f6d', '#7a35e8', '#2f7bff', '#2fd9b4', '#fff0f8', '#ffd23a'],
+    // Flavours, in order: cherry, grape, blue raspberry, mint, silver, lemon.
+    facades: ['#ff1f5a', '#6a2aff', '#1f7aff', '#00c8a0', '#e4eaf8', '#ffd21e'],
     props: {
-      road: 'plant',
-      soda: true,
+      decor: 'plant', soda: true,
       // 5 was set when the mechanic was a charge tax and the zone needed the
       // distance to make that tax bite. The hammers are not a tax — they are a
       // timing test that kills outright — so the spacing goes back down. Two
@@ -483,11 +467,8 @@ export const ZONES = [
       drain: 1.3,
       powers: ['fizz', 'syrup', 'cream'],
       obstacleKit: { barrier: 'sixpack', gate: 'fillpipe', block: 'bottle' },
-      arches: 'none', archEvery: 0, archTint: ['#ff2e93', '#6ff0d4'],
-      lampEvery: 0, streetEvery: 0, billboardChance: 0,
-      palmChance: 0, podChance: 0, stallChance: 0,
-      skylineChance: 0, backRowChance: 0, waterSides: false, waterRoad: false,
-      lotMin: 10, lotMax: 18, towerStacks: [2, 3], feature: 'press',
+      archTint: ['#ff1f7a', '#14d8c0'],
+      feature: 'press',
     },
   },
 
@@ -506,41 +487,35 @@ export const ZONES = [
     // never something you were already committed to before you could see it.
     physics: { gravityScale: 0.40, maxSpeed: 22, speedRamp: 0.15 },
     sky: [
-      [0.00, '#0a0618'], [0.24, '#1e1040'], [0.44, '#3d1e70'],
-      [0.62, '#7a3ba8'], [0.80, '#ff7ad0'], [1.00, '#160a2e'],
+      [0.00, '#0a0a3a'], [0.22, '#2a2a9a'], [0.40, '#6a5ae8'],
+      [0.50, '#e0e4ff'], [0.60, '#8a8aff'], [1.00, '#1a1a6a'],
     ],
-    fog: { color: '#3d1e70', near: 150, far: 300 },
-    sun: { color: '#ffd8f4', intensity: 1.8 },
-    hemi: { sky: '#b07aff', ground: '#0e0620', intensity: 0.48 },
-    backdrop: { sun: '#ffe8fa', halo: '#ff5ac8', arc: '#8a5ad0', planet: '#2e1a5a' },
+    fog: { color: '#8a8af0', near: 70, far: 330 },
+    bloom: { strength: 0.32, radius: 0.5, threshold: 1.35 },
+    sun: { color: '#fff4fa', intensity: 1.0 },
+    hemi: { sky: '#e8ecff', ground: '#4a40b0', intensity: 0.6 },
+    studio: ['#f4f6ff', '#a8b0ff', '#3a30b0'],
+    backdrop: { sun: '#fffafd', halo: '#6a5ae8', arc: '#e0e4ff', planet: '#22f0d0' },
     colors: {
-      road: '#191030',
-      kerb: '#c8b0e8',
-      deck: '#251848',
-      // Mint, but dark mint. The first pass used #5ce8d0 for both the edge and
-      // the glow: high-luminance on an emissive channel, spread along every
-      // lane line and both deck lips at once, which bloom turned into a solid
-      // white sheet across the middle of the screen. The hue is the same, the
-      // luminance is roughly halved, and that is the whole fix.
-      edge: '#2f9e8a',
-      lane: '#c9b4e8',
-      accent: '#ff5ac8',
-      accentGlow: '#2fa892',
+      road: '#4a1ad0',
+      kerb: '#ccd2f4',
+      deck: '#8088e0',
+      edge: '#22f0d0',
+      lane: '#c0c8ff',
+      accent: '#d0ff2a',
+      accentGlow: '#ff2fd0',
     },
-    facades: ['#3a2468', '#52306e', '#2a2a5e', '#6a3a78', '#34265c', '#472a6a'],
+    facades: ['#6a22e8', '#ff2fb0', '#14c8d8', '#5a6aff', '#e2e8fa', '#e6ff2a'],
     props: {
-      road: 'street',
+      decor: 'storm', soda: true,
       storm: true,
       powers: ['magnet', 'static', 'cream'],
-      obstacleKit: { barrier: 'hoard', gate: 'skywalk', block: 'mast' },
+      obstacleKit: { barrier: 'ice', gate: 'spoon', block: 'shaker' },
       // Sparse on purpose. At one gantry every 12 m the mint emissive stacked
       // into a solid wall of light the moment she was airborne and looking
       // along the road, which is exactly when she needs to read a drift.
-      arches: 'gantry', archEvery: 24, archTint: ['#ff5ac8', '#b07aff'],
-      lampEvery: 20, streetEvery: 10, billboardChance: 0.4,
-      palmChance: 0, podChance: 0.5, stallChance: 0,
-      skylineChance: 0.9, backRowChance: 0.7, waterSides: false, waterRoad: false,
-      lotMin: 6, lotMax: 12, towerStacks: [2, 4], feature: 'deck',
+      archTint: ['#ff2fd0', '#7a6aff'],
+      feature: 'deck',
     },
   },
 
@@ -563,34 +538,27 @@ export const ZONES = [
     // kept low, because the whole zone is pink and pink at high luminance is
     // just white with a tint.
     sky: [
-      [0.00, '#2b0636'], [0.26, '#6e0a5e'], [0.46, '#c4157e'],
-      [0.64, '#ff3f97'], [0.82, '#ff8fc8'], [1.00, '#ffd0e6'],
+      [0.00, '#10042c'], [0.22, '#4a0f8c'], [0.40, '#c81a9c'],
+      [0.50, '#ffc8ee'], [0.60, '#ff5ab4'], [1.00, '#2a1270'],
     ],
-    fog: { color: '#ff8fc8', near: 170, far: 340 },
-    sun: { color: '#fff0f6', intensity: 2.2 },
-    hemi: { sky: '#ffc2e2', ground: '#48114a', intensity: 0.46 },
-    backdrop: { sun: '#fff6fa', halo: '#ff3f97', arc: '#ffb3e0', planet: '#a8248c' },
+    fog: { color: '#c45ad0', near: 70, far: 330 },
+    bloom: { strength: 0.32, radius: 0.5, threshold: 1.35 },
+    sun: { color: '#fff4fa', intensity: 1.25 },
+    hemi: { sky: '#fff0f8', ground: '#b060b0', intensity: 0.6 },
+    studio: ['#ffffff', '#ffd0e4', '#b02a80'],
+    backdrop: { sun: '#fffafd', halo: '#ff4f9a', arc: '#ffe8f2', planet: '#ff6a2a' },
     colors: {
-      // The road is the one surface that has to BE pink, because it is a third
-      // of the screen and the zone is called what it is called.
-      //
-      // Pick it far lighter than it should look. The toon ramp lands the road
-      // on a low step and roughly halves it: a white road renders mid-grey, so
-      // the first two passes here (#3a0f38, then #7a2a63) both arrived as a
-      // black tarmac stripe down the middle of the one pink zone in the game.
-      // Isolation test if it ever looks wrong again: set this to #ffffff and
-      // capture — grey means the value arrives and the choice is too dark.
-      road: '#e06aa8',
-      kerb: '#ffe0f2',
-      deck: '#8e2a6e',
-      edge: '#ff4fa3',
-      lane: '#fff0fa',
-      accent: '#ffb3e0',
-      accentGlow: '#e0247e',
+      road: '#d80a4a',
+      kerb: '#d8d4f4',
+      deck: '#9a86e0',
+      edge: '#ff6a2a',
+      lane: '#6a50c0',
+      accent: '#ff7a2a',
+      accentGlow: '#ff0f6a',
     },
-    facades: ['#ff8fd0', '#c46bd6', '#ff6fa8', '#e8b0ff', '#ffc2e2', '#a8489e'],
+    facades: ['#ff1f5a', '#ff6a2a', '#ff4fc0', '#8a3aff', '#ece8f6', '#ffd24a'],
     props: {
-      road: 'street',
+      decor: 'heartline', soda: true,
       // Its own family, not a borrowed one. A zone whose obstacles come from
       // other zones is a repaint however good its palette is, so the bend gets
       // the furniture of a bend: kerb teeth on the apex, a timing arch light
@@ -599,21 +567,18 @@ export const ZONES = [
       // it. `slab` in particular is built from pal.road at 2.4x and clips to
       // white on a road this light.
       powers: ['double', 'fizz', 'syrup'],
-      obstacleKit: { barrier: 'kerbstack', gate: 'scanner', block: 'gumball' },
+      obstacleKit: { barrier: 'sweethearts', gate: 'arrow', block: 'flask' },
       // The arches ARE the corner. A bend drawn only in the road surface is
       // read late, because the road is mostly below the horizon; a line of
       // arches swinging across the screen is visible from the far end of the
       // chunk, which is where the lane decision has to be made.
-      arches: 'round', archEvery: 16, archTint: ['#ff2e93', '#ff8fd0', '#e8b0ff'],
-      lampEvery: 10, streetEvery: 14, billboardChance: 0.6,
-      palmChance: 0.3, podChance: 0.4, stallChance: 0.2,
-      skylineChance: 0.85, backRowChance: 0.7, waterSides: false, waterRoad: false,
+      archTint: ['#ff0f6a', '#ff4fc0', '#8a3aff'],
       // The mechanic. `curve` is roughly double the strongest zone before it,
       // `curveRate` shortens the wavelength from ~1000 m to ~460 m so a run is
       // a sequence of corners rather than one long lean, and `drift` is the
       // part that is not a lie told to the eye — see `_curve()` in game.js.
       curve: 0.0024, curveRate: 2.2, drift: 0.85,
-      lotMin: 7, lotMax: 14, towerStacks: [2, 4], feature: null,
+      feature: null,
     },
   },
 
@@ -631,27 +596,27 @@ export const ZONES = [
     // here, nothing is hidden, and every hazard is as readable as it is
     // everywhere else. The night is the mood, not the difficulty.
     sky: [
-      [0.00, '#100418'], [0.24, '#2e0a3e'], [0.46, '#5e1152'],
-      [0.66, '#9c1a5e'], [0.84, '#d4407e'], [1.00, '#f090b4'],
+      [0.00, '#140a3a'], [0.22, '#5a1a6a'], [0.40, '#ff5a6a'],
+      [0.50, '#fff4f0'], [0.60, '#8fe4f4'], [1.00, '#0a4a7a'],
     ],
-    fog: { color: '#7a1a54', near: 150, far: 300 },
-    sun: { color: '#ffdcea', intensity: 1.9 },
-    hemi: { sky: '#c46b9e', ground: '#1a0620', intensity: 0.44 },
-    backdrop: { sun: '#ffe6f0', halo: '#d4407e', arc: '#8e3a86', planet: '#3a0c3e' },
+    fog: { color: '#e4e0f4', near: 70, far: 330 },
+    bloom: { strength: 0.32, radius: 0.5, threshold: 1.35 },
+    sun: { color: '#fff4fa', intensity: 1.1 },
+    hemi: { sky: '#f8f8ff', ground: '#7078c0', intensity: 0.6 },
+    studio: ['#ffffff', '#e4e8f8', '#6068c8'],
+    backdrop: { sun: '#fffafd', halo: '#ff8a8a', arc: '#e8f4ff', planet: '#14c0e0' },
     colors: {
-      // Lighter than it reads written down, for the reason THE HEARTLINE
-      // documents: the toon ramp roughly halves the road surface.
-      road: '#8e3a70',
-      kerb: '#e8b8d4',
-      deck: '#5e2050',
-      edge: '#ff4f8f',
-      lane: '#ffd8ea',
-      accent: '#ff2e7a',
-      accentGlow: '#b83a9e',
+      road: '#c04a80',
+      kerb: '#e8ecf8',
+      deck: '#f0b8d8',
+      edge: '#ffe0a0',
+      lane: '#a0a8cc',
+      accent: '#ff8fb0',
+      accentGlow: '#ff4f8f',
     },
-    facades: ['#3a1038', '#5e1a4e', '#2a0c30', '#74246a', '#1e0824', '#48144a'],
+    facades: ['#ff2a3a', '#ff7a1e', '#14c0e0', '#4a7aff', '#e6ecf8', '#ffc81e'],
     props: {
-      road: 'street',
+      decor: 'split', soda: true,
       feature: 'fork',
       // Its own family too: the furniture of a junction that stopped working.
       // Road barrels chained across the lane, a signal bridge with its heads
@@ -660,16 +625,12 @@ export const ZONES = [
       // because two branches that swap obstacle sets read as two zones spliced
       // together rather than as one road that divided.
       powers: ['magnet', 'cream', 'static'],
-      obstacleKit: { barrier: 'barrels', gate: 'signal', block: 'booth' },
+      obstacleKit: { barrier: 'fallen', gate: 'twist', block: 'icepop' },
       // The two tints are the branches' own colours, and forkGates() reads
       // them straight out of this list: the gate over each branch is lit in
       // the colour that branch's road then keeps.
-      arches: 'gantry', archEvery: 22, archTint: ['#ff2e7a', '#3ad0c8'],
-      lampEvery: 12, streetEvery: 12, billboardChance: 0.5,
-      palmChance: 0, podChance: 0.4, stallChance: 0.3,
-      skylineChance: 0.9, backRowChance: 0.75, waterSides: false, waterRoad: false,
+      archTint: ['#ff2a4a', '#14c0e0'],
       curve: 0.0006,
-      lotMin: 6, lotMax: 12, towerStacks: [3, 5],
       /**
        * The fork.
        *
@@ -729,43 +690,37 @@ export const ZONES = [
     // time in the game she is the brightest object rather than part of the
     // colour scheme.
     sky: [
-      [0.00, '#04070a'], [0.22, '#0a1410'], [0.46, '#16301a'],
-      [0.64, '#2f5c1e'], [0.82, '#77b02c'], [1.00, '#d2e8a0'],
+      [0.00, '#04301a'], [0.22, '#1a8a3a'], [0.40, '#9cf04a'],
+      [0.50, '#fbfff0'], [0.60, '#d8ffb0'], [1.00, '#0a5a2a'],
     ],
-    fog: { color: '#1c3a1c', near: 150, far: 320 },
-    sun: { color: '#eaffd0', intensity: 1.8 },
-    hemi: { sky: '#9ed86a', ground: '#060a06', intensity: 0.5 },
-    backdrop: { sun: '#f2ffd8', halo: '#8fdc3a', arc: '#5a8f30', planet: '#0e1a0e' },
+    fog: { color: '#8fd860', near: 70, far: 330 },
+    bloom: { strength: 0.32, radius: 0.5, threshold: 1.35 },
+    sun: { color: '#fff4fa', intensity: 1.1 },
+    hemi: { sky: '#f4ffe0', ground: '#5aa83a', intensity: 0.6 },
+    studio: ['#ffffff', '#d0f0b0', '#2a8a3a'],
+    backdrop: { sun: '#fffafd', halo: '#7fd83a', arc: '#f4ffc0', planet: '#6fae1e' },
     colors: {
-      // Three surfaces are on screen at once, so the road has to be a clear mid
-      // tone: the floor above reads as a soffit against it and the floor below
-      // as a cutting. Light, because the toon ramp halves it.
-      road: '#6f8a52',
-      kerb: '#cfe0a8',
-      deck: '#2c3a24',
-      // The two sign colours, and the only two hues the zone has. Green is up
-      // and pale is down; nothing else on the road is allowed to be either.
-      edge: '#9dff2e',
-      lane: '#e8ffc8',
-      accent: '#f0ffd0',
-      accentGlow: '#7fd41e',
+      road: '#b8f03a',
+      kerb: '#e2eedc',
+      deck: '#a2e83c',
+      edge: '#2fe05a',
+      lane: '#3fae2a',
+      accent: '#ff7a2e',
+      accentGlow: '#8fe01e',
     },
-    facades: ['#0e1a0e', '#16240f', '#0a120a', '#1e3014', '#060c06', '#122008'],
+    facades: ['#9cf02e', '#3fd04a', '#ffe83a', '#18b85a', '#f8ffe8', '#ff9a2e'],
     props: {
-      road: 'street',
+      decor: 'stack', soda: true,
       floors: true,
       // Its own family: dead broadcast hardware. A dish is the only concave
       // barrier in the game, the monitors the only gate built as a grid, and
       // the transformer a stack of fins. All three were chosen to survive being
       // seen from another floor, which here is most of the time.
       powers: ['syrup', 'cream', 'magnet'],
-      obstacleKit: { barrier: 'dish', gate: 'monitors', block: 'transformer' },
+      obstacleKit: { barrier: 'tubes', gate: 'shelf', block: 'crate' },
       // No arches: they would land inside the road above.
-      arches: 'none', archEvery: 0, archTint: ['#9dff2e', '#f0ffd0'],
-      lampEvery: 0, streetEvery: 12, billboardChance: 0.5,
-      palmChance: 0, podChance: 0.35, stallChance: 0,
-      skylineChance: 0.9, backRowChance: 0.75, waterSides: false, waterRoad: false,
-      lotMin: 8, lotMax: 16, towerStacks: [3, 5], feature: null,
+      archTint: ['#9dff2e', '#f0ffd0'],
+      feature: null,
     },
   },
 
@@ -792,39 +747,29 @@ export const ZONES = [
     // them grey — a rainbow lit by one blue lamp is a blue picture. Neutral
     // and bright, so each chunk's own colour is what you see.
     sky: [
-      [0.00, '#0a0018'], [0.20, '#3d0a6e'], [0.40, '#a815b0'],
-      [0.58, '#ff2ea0'], [0.76, '#ff8a3a'], [1.00, '#00e5c8'],
+      [0.00, '#0a0a4a'], [0.22, '#3a3ad0'], [0.40, '#8ab0ff'],
+      [0.50, '#f4f8ff'], [0.60, '#ffb0dc'], [1.00, '#4a3ac0'],
     ],
-    // Pulled in and pinked. The fog colour IS the far half of the screen, so
-    // a desaturated one greys the picture no matter what the geometry is
-    // painted with — which is where the last of the grey was coming from.
-    fog: { color: '#ff8fd0', near: 120, far: 260 },
-    // 2.8 was too much: it put the colour back but burned every pale surface,
-    // so the road read white and the roadside props became one undifferentiated
-    // mass. Brightness is not saturation — the colour has to come from the
-    // paint, not from the lamp.
-    sun: { color: '#fff4e6', intensity: 1.9 },
-    hemi: { sky: '#ffd0ea', ground: '#2a1c48', intensity: 0.5 },
-    backdrop: { sun: '#fffaf0', halo: '#ff9ec4', arc: '#c9a8ff', planet: '#6ad0c0' },
+    fog: { color: '#d4e0ff', near: 70, far: 330 },
+    bloom: { strength: 0.32, radius: 0.5, threshold: 1.35 },
+    sun: { color: '#fff4fa', intensity: 1.2 },
+    hemi: { sky: '#f4f6ff', ground: '#8080d8', intensity: 0.6 },
+    studio: ['#ffffff', '#d4dcff', '#5a50c8'],
+    backdrop: { sun: '#fffafd', halo: '#8ab0ff', arc: '#f0f4ff', planet: '#c8ff3a' },
     colors: {
-      road: '#1a1230',
-      kerb: '#e8d4f0',
-      deck: '#2e2050',
-      edge: '#5fc8b0',
-      lane: '#f0e0ff',
-      accent: '#ff5ac8',
-      accentGlow: '#4aa8c8',
+      road: '#ff5fa8',
+      kerb: '#fff0e8',
+      deck: '#ffc0e0',
+      edge: '#5fe8d0',
+      lane: '#ff8ac8',
+      accent: '#ffe07a',
+      accentGlow: '#ff3fb0',
     },
-facades: ['#16203a', '#1d2b48', '#101a30', '#243352', '#0e1728', '#1a2440'],
+    facades: ['#ff3f7a', '#8a5af0', '#3fb8ff', '#3fe0b0', '#fff4ee', '#ffd84a'],
     props: {
-      road: 'street',
-      walls: true,
+      soda: true,
       powers: ['magnet', 'double', 'fizz'],
-      obstacleKit: { barrier: 'slab', gate: 'pipe', block: 'press' },
-      arches: 'gantry', archEvery: 14, archTint: ['#ff5a1a', '#ff2e5a', '#ffd98a'],
-      lampEvery: 8, streetEvery: 7, billboardChance: 0.9,
-      palmChance: 0, podChance: 0.3, stallChance: 0.4,
-      skylineChance: 1, backRowChance: 0.9, waterSides: false, waterRoad: false,
+      archTint: ['#ff5a1a', '#ff2e5a', '#ffd98a'],
       // THE PERPETUAL DESCENT IS OFF, AND UNSOLVED.
       //
       // `drop` fed a constant gradient into the bend shader and its CPU
@@ -849,7 +794,7 @@ facades: ['#16203a', '#1d2b48', '#101a30', '#243352', '#0e1728', '#1a2440'],
       // Each chunk is a slice of another zone. The Core keeps its own physics
       // — its speed envelope is its identity — and borrows everything else.
       medley: true,
-      lotMin: 5, lotMax: 9, towerStacks: [3, 5], feature: null,
+      feature: null,
     },
   },
 ];

@@ -79,9 +79,9 @@ export async function loadCourier(materials, { outline = true } = {}) {
   if (outline) addOutline(model, materials.outline);
 
   rig.userData.skinned = skinned;
-  rig.userData.kit = buildKit(rig, materials);
+  rig.userData.kit = buildKit(rig, { ...materials, ...materials.rider });
   rig.userData.skins = meshesOf(model).filter((m) => m.isSkinnedMesh && m.material !== materials.outline)
-    .map((mesh) => ({ mesh, chrome: mesh.material, vinyl: materials.gloss }));
+    .map((mesh) => ({ mesh, chrome: mesh.material, vinyl: materials.rider.gloss }));
   return rig;
 }
 

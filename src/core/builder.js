@@ -153,9 +153,9 @@ export class Builder {
 
   /**
    * An inflated cushion: a superellipsoid centred on x/y/z. `square` runs from
-   * 1 (ellipsoid) down towards 0 (box).
+   * 1 (ellipsoid) down towards 0 (box). `level` is the height of its drink.
    */
-  puff(key, x, y, z, w, h, d, color, { square = 0.5, nu = 14, nv = 8 } = {}) {
+  puff(key, x, y, z, w, h, d, color, { square = 0.5, nu = 14, nv = 8, level = 0 } = {}) {
     const pw = (v, e) => Math.sign(v) * Math.abs(v) ** e;
     const rows = [];
     for (let j = 0; j <= nv; j++) {
@@ -171,6 +171,7 @@ export class Builder {
           [pw(cv, 2 - square) * pw(cu, 2 - square) / w, pw(sv, 2 - square) / h + 1e-6,
             pw(cv, 2 - square) * pw(su, 2 - square) / d],
           color,
+          [u * w / 2, y + (h / 2) * pw(sv, square) - level],
         ]);
       }
       rows.push(row);

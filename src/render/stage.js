@@ -45,9 +45,41 @@ function buildBackdrop() {
   arcInner.rotation.copy(arc.rotation);
   group.add(arcInner);
 
-  const planet = new THREE.Mesh(new THREE.SphereGeometry(120, 24, 16), basic('#8f6fd6'));
-  planet.position.set(340, 180, -900);
+  // A polished orb: the shading is in its vertex colours, the glint is a disc.
+  const orb = new THREE.SphereGeometry(76, 32, 20);
+  const normals = orb.attributes.normal, shades = new Float32Array(normals.count * 3);
+  for (let i = 0; i < normals.count; i++) {
+    const up = normals.getY(i) * 0.75 - normals.getX(i) * 0.45, band = Math.abs(up + 0.12);
+    const k = band < 0.07 ? 0.34 : up > 0 ? 0.72 + 0.5 * up : 0.6 - 0.45 * up;
+    shades.fill(k, i * 3, i * 3 + 3);
+  }
+  orb.setAttribute('color', new THREE.BufferAttribute(shades, 3));
+  const planet = new THREE.Mesh(orb, basic('#8f6fd6'));
+  planet.material.vertexColors = true;
+  planet.position.set(210, 150, -760);
   group.add(planet);
+  const glint = new THREE.Mesh(new THREE.CircleGeometry(15, 24), basic('#ffffff', 0.92));
+  glint.position.set(184, 184, -680);
+  glint.scale.set(1.4, 0.8, 1);
+  glint.rotation.z = 0.5;
+  group.add(glint);
+  for (const [R, r, tilt] of [[128, 1.7, 0.42], [158, 1.0, 0.36]]) {
+    const orbit = new THREE.Mesh(new THREE.TorusGeometry(R, r, 6, 80), basic('#ffffff', 0.85));
+    orbit.position.copy(planet.position);
+    orbit.rotation.set(Math.PI / 2 - 0.3, tilt, 0);
+    group.add(orbit);
+  }
+
+  // Four-point flares, one mesh for all of them.
+  const flares = [[-250, 210, 26], [-60, 245, 14], [70, 190, 20], [265, 262, 17], [-190, 150, 11], [130, 262, 9]].map(([x, y, r]) => {
+    const shape = new THREE.Shape();
+    shape.moveTo(x, y + r);
+    for (const [ax, ay] of [[1, 0], [0, -1], [-1, 0], [0, 1]]) shape.quadraticCurveTo(x, y, x + ax * r, y + ay * r);
+    return shape;
+  });
+  const stars = new THREE.Mesh(new THREE.ShapeGeometry(flares, 8), basic('#ffffff', 0.95));
+  stars.position.z = -640;
+  group.add(stars);
 
   return { group, sun, halo, arc, arcInner, planet };
 }

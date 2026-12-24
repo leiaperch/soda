@@ -18,7 +18,7 @@ const reach = (speed) => speed * DT + 0.2;
 
 const silent = new Proxy({}, { get: () => () => {} });
 /** One stub material per key: the pools look their meshes up by identity. */
-const stubMaterials = () => new Proxy({}, {
+const stubMaterials = () => new Proxy({ setStudio() {} }, {
   get: (cache, key) => (cache[key] ??= new THREE.MeshBasicMaterial()),
 });
 
