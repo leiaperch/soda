@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Track, headY } from '../world/track.js';
+import { Fizz } from '../world/fizz.js';
 import { Player, PLAYER, GRAVITY, JUMP_V } from './player.js';
 import { records } from './records.js';
 import { bendUniforms, hillAt, slopeAt } from '../render/materials.js';
@@ -49,6 +50,10 @@ const TUNE = {
   ringMiss: 0.93,
 };
 
+/** How far off a hammer's centre she can be and still be under it: half the
+ *  head's 2.2 m face plus a shoulder. */
+const PRESS_REACH = 1.5;
+
 /** Lets the game run headless in tests without branching on `if (sfx)`. */
 const SILENT_SFX = new Proxy({}, { get: () => () => {} });
 
@@ -64,6 +69,7 @@ export class Game {
     this.rng = makeRng(seed);
     this.track = new Track(stage.scene, stage.materials, this.rng);
     this.player = new Player(stage.scene, stage.materials);
+    this.fizz = new Fizz(stage.scene, stage.materials);
     this.state = 'title';
     this.time = 0;
     this.shake = 0;
@@ -84,6 +90,8 @@ export class Game {
     this.zone = zone;
     this.stage.applyZone(zone);
     this.track.setZone(zone);
+    this.fizz.setZone(zone);
+    this.player.dress(zone.props.soda);
 
     // A zone can bend the rules: gravity on The Docks, crosswind on The
     // Heights, the whole speed envelope on The Core.
@@ -218,6 +226,7 @@ export class Game {
   }
 
   _hit() {
+    this.fizz.burst(this.player.x, this.player.y, this.player.z);
     // FIZZ is the shield: the obstacle bursts and you keep your line. This is
     // the one power-up whose value has to be unmistakable the instant it saves
     // you, so it gets its own toast rather than silently swallowing the crash.
@@ -342,6 +351,9 @@ export class Game {
       const dx = Math.abs(o.x - p.x);
 
       if (!o.hit && dz < o.spec.d / 2 + 0.55 && dx < o.spec.w / 2 + PLAYER.radius) {
+        // From the road, a tall jump puts her head through the deck: whatever
+        // stands on it is only solid once her feet are up there too.
+        if (o.lift > 0 && !p.floors && p.y < o.lift) continue;
         const base = o.spec.base + (o.lift || 0);
         const oTop = base + o.spec.h;
         if (p.y < oTop && pTop > base) {
@@ -636,8 +648,11 @@ export class Game {
         // Caught on the frame she reaches it, against the head's height AT
         // that moment — the same function the mesh is drawn from. Her own
         // height matters too: a slide gets under a head that a run does not.
-        if (f.done || p.z > f.z - 0.1 || p.lane !== f.lane) continue;
+        // `done` is set in every lane: a head left live after she passed it in
+        // another lane would strike from behind on her next lane change.
+        if (f.done || p.z > f.z - 0.1) continue;
         f.done = true;
+        if (p.lane !== f.lane || Math.abs(p.x - f.x) > PRESS_REACH) continue;
         const y = headY(f.phase, this.time);
         if (p.y + p.height > y) {
           this._hit();
@@ -652,8 +667,9 @@ export class Game {
       if (f.kind === 'spring') {
         // Fires you up whether you were running or already falling onto it,
         // which is what lets pads chain into a bounce instead of a stutter.
-        if (f.done || p.z > f.z - 0.1 || p.lane !== f.lane) continue;
+        if (f.done || p.z > f.z - 0.1) continue;
         f.done = true;
+        if (p.lane !== f.lane) continue;
         if (p.y < 1.6) {
           p.grinding = null;
           p.airborne = true;
@@ -991,6 +1007,8 @@ export class Game {
 
     bendUniforms.uPlayerZ.value = this.player.z;
     this.track.update(this.player.z, this.tier, this.time);
+    this.fizz.update(dt, this.player, this.state === 'running' ? this.speed : 0);
+    this.player.setCharge(this.charge / TUNE.maxCharge);
     if (this._clearPanel > 0) {
       this._clearPanel -= dt;
       if (this._clearPanel <= 0) {

@@ -51,14 +51,14 @@ const PAL = {
   accent: col('#ff4fa3'), accentGlow: col('#ff9ad5'), chrome: col('#cfd8e3'),
   edge: col('#5ef2c8'), lane: col('#7fd0ff'), deck: col('#8a7f9c'),
   road: col('#3a3550'), kerb: col('#e8e3f0'),
-  facades: [col('#d86fa8'), col('#f0c46b'), col('#8fd6f2'), col('#c79bf0')],
+  facades: [col('#d86fa8'), col('#f0c46b'), col('#8fd6f2'), col('#c79bf0'), col('#fff0f8'), col('#ffd23a')],
 };
 
 /** Every form, with the contract it has to keep. */
 const FORMS = [
-  ...['fence', 'rock', 'crate', 'slab', 'log', 'hoard', 'kerbstack', 'barrels', 'cabinet', 'ridge', 'cable', 'dish'].map((f) => ({ f, t: 'barrier' })),
-  ...['gantry', 'net', 'beam', 'vine', 'pipe', 'skywalk', 'scanner', 'signal', 'marquee', 'archway', 'strut', 'monitors'].map((f) => ({ f, t: 'gate' })),
-  ...['pillar', 'signtower', 'wreck', 'container', 'tree', 'press', 'mast', 'gumball', 'booth', 'crane', 'spire', 'pylon', 'transformer'].map((f) => ({ f, t: 'block' })),
+  ...['fence', 'rock', 'crate', 'slab', 'log', 'hoard', 'kerbstack', 'barrels', 'cabinet', 'ridge', 'cable', 'dish', 'sixpack'].map((f) => ({ f, t: 'barrier' })),
+  ...['gantry', 'net', 'beam', 'vine', 'pipe', 'skywalk', 'scanner', 'signal', 'marquee', 'archway', 'strut', 'monitors', 'fillpipe'].map((f) => ({ f, t: 'gate' })),
+  ...['pillar', 'signtower', 'wreck', 'container', 'tree', 'press', 'mast', 'gumball', 'booth', 'crane', 'spire', 'pylon', 'transformer', 'bottle'].map((f) => ({ f, t: 'block' })),
   { f: 'hedge', t: 'hedge' }, { f: 'bumper', t: 'bumper' }, { f: 'drift', t: 'drift' },
   ...[0, 1, 2].map((alt) => ({ f: `panel(alt ${alt})`, t: 'panel', alt, spec: panelSpec(alt) })),
 ];

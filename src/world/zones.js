@@ -448,31 +448,31 @@ export const ZONES = [
     // engager une glissade, ce qui transforme un test de rythme en test de
     // reflexes. Une zone de rythme doit laisser le temps de choisir.
     physics: { startSpeed: 18, maxSpeed: 32, speedRamp: 0.14 },
-    // A rust-brown foundry was off-brief twice over: wrong palette and a
-    // borrowed idea. It is the factory the drink is made in.
+    // Blown plastic and backlit drink: the light comes from below and behind,
+    // so the horizon is the brightest thing and nothing on screen is black.
     sky: [
-      [0.00, '#3a0f4a'], [0.28, '#8a1c72'], [0.5, '#e0348e'],
-      [0.68, '#ff7ac6'], [0.84, '#ffd2ea'], [1.00, '#4a1258'],
+      [0.00, '#7a1fa0'], [0.22, '#e02f97'], [0.40, '#ff5cae'],
+      [0.50, '#ffb3dc'], [0.60, '#ff6fb8'], [1.00, '#7a2a9a'],
     ],
-    fog: { color: '#e0348e', near: 160, far: 310 },
-    sun: { color: '#fff0f8', intensity: 2.0 },
-    hemi: { sky: '#ffb0e0', ground: '#2a0c34', intensity: 0.5 },
-    backdrop: { sun: '#fff6ff', halo: '#ff3f9e', arc: '#ffb0e0', planet: '#7a2090' },
+    fog: { color: '#ff8fcb', near: 70, far: 330 },
+    bloom: { strength: 0.32, radius: 0.5, threshold: 1.35 },
+    sun: { color: '#fff4fa', intensity: 1.25 },
+    hemi: { sky: '#ffe3f3', ground: '#c86ad0', intensity: 0.6 },
+    backdrop: { sun: '#fffafd', halo: '#ff8cc8', arc: '#ffe0f2', planet: '#c98bff' },
     colors: {
-      road: '#2e1240',
-      kerb: '#fff0fa',
-      deck: '#5a2470',
-      edge: '#6ff0d4',
-      lane: '#fffaf4',
-      accent: '#ffd9ee',
-      accentGlow: '#ff2e93',
+      road: '#ff4f9f',         // the lake
+      kerb: '#e6d4ff',         // middle mattress
+      deck: '#c3a2ff',         // outer mattresses
+      edge: '#38e0c4',
+      lane: '#8a5fe0',         // the welds between two cells
+      accent: '#ffd1ea',
+      accentGlow: '#ff2e88',
     },
-    facades: ['#ffd0ea', '#c9b6ff', '#a8ecda', '#ff9ed0', '#e8d8ff', '#fff0c8'],
+    // Flavours, in order: cherry, grape, blue raspberry, mint, cream, lemon.
+    facades: ['#ff2f6d', '#7a35e8', '#2f7bff', '#2fd9b4', '#fff0f8', '#ffd23a'],
     props: {
-      // A bottling line, not a walled street. The first pass was structurally
-      // identical to The Core with a different palette, which is exactly the
-      // trap this project keeps falling into.
       road: 'plant',
+      soda: true,
       // 5 was set when the mechanic was a charge tax and the zone needed the
       // distance to make that tax bite. The hammers are not a tax — they are a
       // timing test that kills outright — so the spacing goes back down. Two
@@ -482,11 +482,11 @@ export const ZONES = [
       
       drain: 1.3,
       powers: ['fizz', 'syrup', 'cream'],
-      obstacleKit: { barrier: 'crate', gate: 'pipe', block: 'press' },
+      obstacleKit: { barrier: 'sixpack', gate: 'fillpipe', block: 'bottle' },
       arches: 'none', archEvery: 0, archTint: ['#ff2e93', '#6ff0d4'],
-      lampEvery: 0, streetEvery: 0, billboardChance: 0.25,
+      lampEvery: 0, streetEvery: 0, billboardChance: 0,
       palmChance: 0, podChance: 0, stallChance: 0,
-      skylineChance: 0.4, backRowChance: 0.25, waterSides: false, waterRoad: false,
+      skylineChance: 0, backRowChance: 0, waterSides: false, waterRoad: false,
       lotMin: 10, lotMax: 18, towerStacks: [2, 3], feature: 'press',
     },
   },

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Builder, disposeGroup as disposeSwell } from '../core/builder.js';
-import { swell as buildSwell, capperHead, resolvePalette } from './props.js';
+import { swell as buildSwell, resolvePalette } from './props.js';
+import { capperHead } from './plant.js';
 import { CHUNK_LEN, LANE_X, buildChunk, pickPattern } from './chunks.js';
 import { CellPool, RelayPool, FinishGate, PowerPool } from './pickups.js';
 import { disposeGroup } from '../core/builder.js';
@@ -86,11 +87,20 @@ export const PRESS_DOWN = 0.32;    // fraction of the cycle spent at the bottom
 // 0.42 left 0.78 s of the 1.85 s cycle blocked. Passing needs a slide, and a
 // slide is a commitment, so the open window has to be wide enough to choose
 // when to spend it rather than mashing.
+const PRESS_SLAM = 0.76;           // point of the open phase where the fall starts
+const PRESS_WINDUP = 0.55;         // share of the fall spent rising first
 
 export function headY(phase, time) {
   const t = (((time / PRESS_CYCLE) + phase) % 1 + 1) % 1;
   if (t < PRESS_DOWN) return 0.9;                       // down: the lane is shut
   const up = (t - PRESS_DOWN) / (1 - PRESS_DOWN);       // rises, hangs, slams
+  if (up > PRESS_SLAM) {
+    // Winds up a little, then drops: the wind-up is the tell.
+    const k = (up - PRESS_SLAM) / (1 - PRESS_SLAM);
+    return k < PRESS_WINDUP
+      ? 4.1 + Math.sin((k / PRESS_WINDUP) * Math.PI * 0.5) * 0.35
+      : 0.9 + 3.55 * (1 - ((k - PRESS_WINDUP) / (1 - PRESS_WINDUP)) ** 2);
+  }
   return 0.9 + Math.sin(Math.min(1, up * 1.35) * Math.PI * 0.5) * 3.2;
 }
 
@@ -108,7 +118,7 @@ class CapperPool {
   setZone(zone) {
     this.dispose();
     if (zone.props.feature !== 'press') return;
-    const b = new Builder();
+    const b = new Builder({ outward: true });
     capperHead(b, resolvePalette(zone));
     this.proto = b.toGroup(this.materials);
     for (let i = 0; i < this.max; i++) {

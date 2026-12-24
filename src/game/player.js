@@ -204,12 +204,28 @@ export class Player {
       disposeGroup(this.mesh);
       rig.rotation.y = MODEL_FACING;
       this.mesh = rig;
+      this.dress(this.dressed);
       this.tilt.add(rig);
 
       // Only worth fetching the clips if there is a skeleton to drive.
       const clips = await loadClips();
       this.animated = this.animator.attach(rig, clips);
     });
+  }
+
+  /** Blown-plastic zones: kit on, and vinyl instead of chrome. */
+  dress(on) {
+    this.dressed = !!on;
+    const { kit, skins } = this.mesh.userData;
+    if (!kit) return;
+    kit.setVisible(this.dressed);
+    for (const { mesh, chrome, vinyl } of skins) mesh.material = this.dressed ? vinyl : chrome;
+  }
+
+  /** @param {number} level - charge, 0 to 1, shown by the can on her back. */
+  setCharge(level) {
+    const { kit } = this.mesh.userData;
+    if (kit) kit.setLevel(level);
   }
 
   reset() {

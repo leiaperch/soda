@@ -6,6 +6,9 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { createMaterials, skyTexture, envTexture, PALETTE } from './materials.js';
 import { DEFAULT_ZONE } from '../world/zones.js';
 
+/** Default bloom. A zone built from bright glossy plastic sets its own. */
+const BLOOM = { strength: 0.7, radius: 0.6, threshold: 0.95 };
+
 /** Rough mobile budget check: heavy bloom is the first thing to drop. */
 function wantsBloom() {
   const cores = navigator.hardwareConcurrency || 4;
@@ -92,7 +95,7 @@ export function createStage(canvas) {
   composer.addPass(new RenderPass(scene, camera));
   // Threshold below 1.0 so only the emissive pass (whose vertex colours are
   // deliberately pushed past 1.0) blooms, not the pastel facades.
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.7, 0.6, 0.95);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), BLOOM.strength, BLOOM.radius, BLOOM.threshold);
   if (wantsBloom()) composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
@@ -113,6 +116,11 @@ export function createStage(canvas) {
     hemi.color.set(zone.hemi.sky);
     hemi.groundColor.set(zone.hemi.ground);
     hemi.intensity = zone.hemi.intensity;
+
+    const { strength, radius, threshold } = zone.bloom || BLOOM;
+    bloom.strength = strength;
+    bloom.radius = radius;
+    bloom.threshold = threshold;
 
     backdrop.sun.material.color.set(zone.backdrop.sun);
     backdrop.halo.material.color.set(zone.backdrop.halo);

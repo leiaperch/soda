@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
+import { buildKit } from './kit.js';
 
 const RIGGED_URL = 'models/courier-b.fbx';   // Mixamo auto-rig, T-pose
 const TARGET_HEIGHT = 2.1;
@@ -78,6 +79,9 @@ export async function loadCourier(materials, { outline = true } = {}) {
   if (outline) addOutline(model, materials.outline);
 
   rig.userData.skinned = skinned;
+  rig.userData.kit = buildKit(rig, materials);
+  rig.userData.skins = meshesOf(model).filter((m) => m.isSkinnedMesh && m.material !== materials.outline)
+    .map((mesh) => ({ mesh, chrome: mesh.material, vinyl: materials.gloss }));
   return rig;
 }
 

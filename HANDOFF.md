@@ -1,14 +1,45 @@
 # SODA — note de passation
 
-Écrite le 2026-08-07, à la fin de la session qui a mené le jeu de « onze zones
-en développement » à « prêt à déposer sur Google Play ». Tout ce qui suit est
-ce qu'on ne peut pas déduire du code ni de l'historique git.
+Mise à jour le 2026-12-24, pendant la refonte visuelle « Sous pression ». Tout ce
+qui suit est ce qu'on ne peut pas déduire du code ni de l'historique git.
 
 ---
 
+## En cours : refonte visuelle « Sous pression »
+
+Un monde de plastique soufflé translucide rempli de soda. Une zone, un parfum :
+chacune a son liquide, son contenant et sa silhouette, sans tours communes.
+Mécaniques, musiques et parcours ne changent pas.
+
+**État : THE BOTTLING PLANT est la zone pilote, faite, en attente du jugement de
+Léïa. Rien n'est commité.** Les 14 autres zones attendent son accord.
+Comparaison : `shots/bottling-avant-apres.png` ; les 15 zones d'origine :
+`shots/avant-rebuild.png` (dossier ignoré par git).
+
+- `props.soda: true` sur une zone active tout : normales sortantes du `Builder`,
+  tenue de la coursière (`game/kit.js`), bulles et mousse (`world/fizz.js`).
+- `render/soda.js` : matières `gloss`, `gel`, `bubble`, `soda`, `lake`. Le décor
+  du pilote est dans `world/plant.js`.
+- `zone.bloom` règle le bloom par zone. Avec le réglage commun (seuil 0,95), le
+  plastique brillant brûlait 45 % de l'image.
+- **Normales inversées.** `Builder.tri()` range des normales opposées au sens
+  des faces, donc les 14 autres zones sont éclairées à l'envers (dessus des
+  routes presque noir). Leurs palettes sont réglées sur ce défaut : le corriger
+  se fait zone par zone, avec l'option `outward`.
+- Les matières appliquent la courbure du monde, donc aussi `uHill`. La tenue de
+  la coursière les porte : à vérifier avant d'activer `soda` sur une zone à
+  relief (`hill`), où `player.root` est déjà soulevé en JS.
+- Pas de bouteille galbée ni de vague blanche sur canette : trop proches d'une
+  marque déposée.
+
+Corrections de collision du même lot : marteaux et pads qui restaient actifs
+derrière la joueuse, marteau dessiné 1,60 m trop bas, obstacles du pont de THE
+STORM touchés depuis la route. `node tools/sim-presses.mjs` sort en erreur si un
+marteau frappe à distance.
+
 ## Où en est le jeu
 
-**Douze zones**, chacune avec sa propre mécanique, jamais un repeint :
+**Quinze zones**, chacune avec sa propre mécanique, jamais un repeint :
 
 | Zone | Mécanique |
 |---|---|
@@ -23,6 +54,9 @@ ce qu'on ne peut pas déduire du code ni de l'historique git.
 | THE VAULT | vol, grille 3×3 (altitude basse = la route) |
 | THE BOTTLING PLANT | marteaux de capsulage cadencés — **timing**, pas placement |
 | THE STORM | pont supérieur + débris aériens |
+| THE HEARTLINE | la route tourne et déporte |
+| THE SPLIT | embranchement, on s'engage d'un côté du mur |
+| THE STACK | trois routes superposées |
 | THE CORE | medley : chaque chunk bâti depuis une zone donneuse, repeint néon |
 
 ## Play Store — état exact
@@ -65,13 +99,10 @@ Déploiement Pages : `gh workflow run pages.yml` (manuel, volontaire).
 
 ## Ce qui reste ouvert dans le code
 
-1. **Le Bottling Plant n'a jamais été joué à la main.** Sa mécanique est neuve
-   (marteaux), et vient d'être ralentie de 46 à 32 m/s et raccourcie à 2300 m
-   après un retour « beaucoup trop dur ». À rejuger en jouant.
-2. **Six formes d'obstacles dépassent leur boîte de collision** de 5 à 22 cm
-   (`rock`, `hoard`, `log`…). Sans effet sur les blocs, cosmétique sur les
-   barrières qu'on saute. Audit reproductible : voir la note en tête de
-   `src/world/obstacles.js`.
+1. **Le Bottling Plant refait reste à juger en jouant.** Vérifié en simulation
+   et par un parcours automatique complet, pas à la main, ni sur téléphone.
+2. Les obstacles tiennent tous dans leur boîte (`node tools/audit-hitboxes.mjs`,
+   46 formes, 0 dépassement).
 3. **La descente perpétuelle du Core** (`drop: 0.22`) a une histoire de trois
    versions ratées documentée dans `zones.js`. Elle est active et validée
    visuellement, mais c'est le réglage le plus fragile du projet.

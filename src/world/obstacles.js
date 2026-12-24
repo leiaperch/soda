@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OBSTACLE } from './layout.js';
+import { PLANT_BARRIERS, PLANT_BLOCKS, PLANT_GATES } from './plant.js';
 
 /**
  * Obstacle shapes, one family per zone.
@@ -2929,6 +2930,9 @@ function drift(b, pal, x, z, s) {
 BARRIERS.hoard = hoard;
 GATES.skywalk = skywalk;
 BLOCKS.mast = mast;
+Object.assign(BARRIERS, PLANT_BARRIERS);
+Object.assign(GATES, PLANT_GATES);
+Object.assign(BLOCKS, PLANT_BLOCKS);
 
 const DEFAULTS = { barrier: 'fence', gate: 'gantry', block: 'pillar', hedge: 'hedge' };
 

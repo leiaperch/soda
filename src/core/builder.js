@@ -7,7 +7,15 @@ import * as THREE from 'three';
  * anywhere through the matrix stack.
  */
 export class Builder {
-  constructor() {
+  /**
+   * @param {object} [options]
+   * @param {boolean} [options.outward] - face normals point out of the solid.
+   *   Off by default: `tri()` stores them inverted, so tops are lit from below,
+   *   and the palettes of the zones built that way are tuned to it.
+   */
+  constructor({ outward = false } = {}) {
+    this._facing = outward ? -1 : 1;
+    this._nm = new THREE.Matrix3();
     this._buckets = new Map();
     this._stack = [new THREE.Matrix4()];
     this._m = new THREE.Matrix4();
@@ -42,7 +50,7 @@ export class Builder {
   _bucket(key) {
     let b = this._buckets.get(key);
     if (!b) {
-      b = { pos: [], nor: [], col: [] };
+      b = { pos: [], nor: [], col: [], drink: [] };
       this._buckets.set(key, b);
     }
     return b;
@@ -55,13 +63,150 @@ export class Builder {
     this._a.fromArray(p0).applyMatrix4(m);
     this._b.fromArray(p1).applyMatrix4(m);
     this._c.fromArray(p2).applyMatrix4(m);
-    this._n.copy(this._c).sub(this._a).cross(this._v.copy(this._b).sub(this._a)).normalize();
+    this._n.copy(this._c).sub(this._a).cross(this._v.copy(this._b).sub(this._a)).normalize().multiplyScalar(this._facing);
     for (const p of [this._a, this._b, this._c]) {
       b.pos.push(p.x, p.y, p.z);
       b.nor.push(this._n.x, this._n.y, this._n.z);
       b.col.push(color.r, color.g, color.b);
+      b.drink.push(0, 0);
     }
     return this;
+  }
+
+  /**
+   * A smooth-shaded sheet from a grid of vertices, `[position, normal, color, drink]`.
+   * Wound so that normals pointing out of the solid face the camera.
+   */
+  sheet(key, rows) {
+    const b = this._bucket(key);
+    const m = this.matrix;
+    this._nm.getNormalMatrix(m);
+    const emit = ([p, n, c, drink]) => {
+      this._a.fromArray(p).applyMatrix4(m);
+      this._n.fromArray(n).applyMatrix3(this._nm).normalize();
+      b.pos.push(this._a.x, this._a.y, this._a.z);
+      b.nor.push(this._n.x, this._n.y, this._n.z);
+      b.col.push(c.r, c.g, c.b);
+      b.drink.push(drink ? drink[0] : 0, drink ? drink[1] : 0);
+    };
+    for (let j = 0; j < rows.length - 1; j++) {
+      for (let i = 0; i < rows[j].length - 1; i++) {
+        const a = rows[j][i], c = rows[j][i + 1], d = rows[j + 1][i + 1], e = rows[j + 1][i];
+        for (const v of [a, d, c, a, e, d]) emit(v);
+      }
+    }
+    return this;
+  }
+
+  /** Consecutive rows, each strip one flat colour from `colorAt(j)`: clean stripes. */
+  _strips(key, rows, colorAt) {
+    for (let j = 0; j < rows.length - 1; j++) {
+      const c = colorAt(j);
+      const tint = ([p, n, , d]) => [p, n, c, d];
+      this.sheet(key, [rows[j].map(tint), rows[j + 1].map(tint)]);
+    }
+    return this;
+  }
+
+  /**
+   * Solid of revolution. `profile` is `[radius, height]` from bottom to top; two
+   * identical points in a row make a hard edge.
+   *
+   * @param {object} [o]
+   * @param {'x'|'y'} [o.axis] - lay it down along x instead of standing it up.
+   * @param {number} [o.level] - liquid surface height, for the drink coordinate.
+   * @param {(h: number) => THREE.Color} [o.paint] - one colour per ring, by height.
+   * @param {(h: number, a: number) => number} [o.flute] - radius multiplier.
+   */
+  lathe(key, x, y, z, profile, seg, color, { axis = 'y', level = 0, paint, flute } = {}) {
+    const run = [];
+    const flush = (pts) => {
+      if (pts.length < 2) return;
+      const rows = pts.map(([r, h], j) => {
+        const p0 = pts[Math.max(0, j - 1)], p1 = pts[Math.min(pts.length - 1, j + 1)];
+        const nr = p1[1] - p0[1], nh = p0[0] - p1[0];
+        const len = Math.hypot(nr, nh) || 1;
+        const row = [];
+        for (let i = 0; i <= seg; i++) {
+          const a = (i / seg) * Math.PI * 2;
+          const k = r * (flute ? flute(h, a) : 1);
+          const ca = Math.cos(a), sa = Math.sin(a);
+          const pos = axis === 'x' ? [x + h, y - ca * k, z + sa * k] : [x + ca * k, y + h, z + sa * k];
+          const nor = axis === 'x'
+            ? [nh / len, -ca * nr / len, sa * nr / len]
+            : [ca * nr / len, nh / len, sa * nr / len];
+          row.push([pos, nor, color, [a * Math.max(r, 0.4), h - level]]);
+        }
+        return row;
+      });
+      if (paint) this._strips(key, rows, (j) => paint((pts[j][1] + pts[j + 1][1]) / 2));
+      else this.sheet(key, rows);
+    };
+    for (const pt of profile) {
+      const last = run[run.length - 1];
+      if (last && last[0] === pt[0] && last[1] === pt[1]) { flush(run.slice()); run.length = 0; }
+      run.push(pt);
+    }
+    flush(run);
+    return this;
+  }
+
+  /**
+   * An inflated cushion: a superellipsoid centred on x/y/z. `square` runs from
+   * 1 (ellipsoid) down towards 0 (box).
+   */
+  puff(key, x, y, z, w, h, d, color, { square = 0.5, nu = 14, nv = 8 } = {}) {
+    const pw = (v, e) => Math.sign(v) * Math.abs(v) ** e;
+    const rows = [];
+    for (let j = 0; j <= nv; j++) {
+      const v = -Math.PI / 2 + (j / nv) * Math.PI;
+      const cv = Math.cos(v), sv = Math.sin(v);
+      const row = [];
+      for (let i = 0; i <= nu; i++) {
+        const u = (i / nu) * Math.PI * 2;
+        const cu = Math.cos(u), su = Math.sin(u);
+        row.push([
+          [x + (w / 2) * pw(cv, square) * pw(cu, square), y + (h / 2) * pw(sv, square),
+            z + (d / 2) * pw(cv, square) * pw(su, square)],
+          [pw(cv, 2 - square) * pw(cu, 2 - square) / w, pw(sv, 2 - square) / h + 1e-6,
+            pw(cv, 2 - square) * pw(su, 2 - square) / d],
+          color,
+        ]);
+      }
+      rows.push(row);
+    }
+    return this.sheet(key, rows);
+  }
+
+  /**
+   * A tube swept along points. `radius` and `color` may be functions of the
+   * position along it, 0 to 1; a colour function paints one ring at a time. The ends are open.
+   */
+  hose(key, points, radius, seg, color) {
+    const at = (v, t) => (typeof v === 'function' ? v(t) : v);
+    const P = points.map((p) => new THREE.Vector3().fromArray(p));
+    const side = new THREE.Vector3(), up = new THREE.Vector3(), dir = new THREE.Vector3();
+    const ref = new THREE.Vector3(0, 0, 1);
+    let along = 0;
+    const rows = P.map((p, j) => {
+      dir.copy(P[Math.min(P.length - 1, j + 1)]).sub(P[Math.max(0, j - 1)]).normalize();
+      if (j > 0) along += p.distanceTo(P[j - 1]);
+      side.copy(ref).addScaledVector(dir, -ref.dot(dir));
+      if (side.lengthSq() < 1e-4) side.set(1, 0, 0).addScaledVector(dir, -dir.x);
+      side.normalize();
+      ref.copy(side);
+      up.crossVectors(side, dir);
+      const t = j / (P.length - 1), r = at(radius, t);
+      const row = [];
+      for (let i = 0; i <= seg; i++) {
+        const a = (i / seg) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+        const n = [side.x * ca + up.x * sa, side.y * ca + up.y * sa, side.z * ca + up.z * sa];
+        row.push([[p.x + n[0] * r, p.y + n[1] * r, p.z + n[2] * r], n, color, [a * r, -1.5 - along]]);
+      }
+      return row;
+    });
+    if (typeof color === 'function') return this._strips(key, rows, (j) => color((j + 0.5) / (P.length - 1)));
+    return this.sheet(key, rows);
   }
 
   quad(key, p0, p1, p2, p3, color) {
@@ -184,6 +329,7 @@ export class Builder {
       g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
       g.setAttribute('normal', new THREE.Float32BufferAttribute(b.nor, 3));
       g.setAttribute('color', new THREE.Float32BufferAttribute(b.col, 3));
+      if (material.userData.liquid) g.setAttribute('drink', new THREE.Float32BufferAttribute(b.drink, 2));
       g.computeBoundingSphere();
       const mesh = new THREE.Mesh(g, material);
       mesh.frustumCulled = false; // the bend shader moves verts far from their bounds
