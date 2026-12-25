@@ -1,5 +1,5 @@
 import { LANE_X, ROAD_HALF } from '../layout.js';
-import { shade, WHITE, LAKE_Y, lake, ribbon, pipeline, hoop, cup, plasma, monitor, ball, neonArch } from './vessels.js';
+import { shade, WHITE, LAKE_Y, lake, ribbon, pipeline, cup, plasma, monitor, ball, neonArch } from './vessels.js';
 
 /** THE ARCADE. Grape slush; its containers are the slush machine and the plasma globe. */
 
@@ -64,21 +64,6 @@ export const arcade = {
       neonArch(b, -z, 8.4, pal.archTints[(i + k) % pal.archTints.length], { pow: 0.62, r: 0.55 });
     }
   },
-  barriers: {
-    /** Three tokens on edge. Jump them. */
-    tokens(b, pal, x, z, s) {
-      const F = pal.facades, r = s.h * 0.48;
-      for (const [i, dx] of [-0.74, 0, 0.74].entries()) {
-        const c = [F[5], pal.edge, F[2]][i];
-        b.at(x + dx, r + 0.02, z, Math.PI / 2 + (i - 1) * 0.25);
-        b.lathe('chrome', -0.15, 0, 0, [[0, 0], [r * 0.7, 0], [r * 0.74, -0.03], [r * 0.95, -0.03], [r, 0.02], [r, 0.28], [r * 0.95, 0.33],
-          [r * 0.74, 0.33], [r * 0.7, 0.3], [0, 0.3]], 26, c, { axis: 'x' });
-        for (const side of [-0.17, 0.17]) b.puff('chrome', side, 0, 0, 0.1, r * 0.7, r * 0.7, WHITE, { square: 1, nu: 10, nv: 6 });
-        b.pop();
-      }
-      b.puff('gloss', x, 0.08, z, s.w, 0.2, 0.9, pal.accentGlow, { square: 0.5 });
-    },
-  },
   gates: {
     /** The front of a cabinet hung over the lane: stick, buttons, light bar. */
     controls(b, pal, x, z, s) {
@@ -91,15 +76,6 @@ export const arcade = {
         b.puff('gloss', x - 0.02 + (i % 2) * 0.3 + (i > 1 ? 0.44 : 0), y + 0.12 + (i % 2) * 0.16, z + 0.4, 0.28, 0.28, 0.24,
           [F[1], F[5], F[3], F[2]][i], { square: 1, nu: 10, nv: 6 });
       }
-    },
-  },
-  blocks: {
-    /** A slush machine off its counter. */
-    slush(b, pal, x, z, s) {
-      b.at(x, 0, z);
-      slush(b, s.w * 0.98, s.h, s.d * 1.15, pal.facades[2], pal, 0, 2);
-      b.pop();
-      hoop(b, x, 0.08, z, 1.0, 0.14, pal.edge, { seg: 7, n: 24 });
     },
   },
 };

@@ -1,8 +1,5 @@
 import { LANE_X, ROAD_HALF } from '../layout.js';
-import {
-  shade, WHITE, LAKE_Y, lake, ribbon, pipeline, tube, hoop, cup, monitor, ball, foamRaft, crownCap, disc, cellTower,
-  waxLamp,
-} from './vessels.js';
+import { shade, WHITE, LAKE_Y, lake, ribbon, pipeline, tube, cup, monitor, ball, foamRaft, disc, cellTower, waxLamp } from './vessels.js';
 import { speaker } from './gadgets.js';
 
 /** THE NIGHT MARKET. Cherry cola after dark; its containers are the clear tumbler and, in the road only, the machine that fills it. */
@@ -161,37 +158,6 @@ export const market = {
     }
   },
 
-  barriers: {
-    /** A tumbler on its side, ice and all. Jump it. */
-    spill(b, pal, x, z, s) {
-      const F = pal.facades, r = s.h * 0.36, R = s.h * 0.47;
-      b.lathe('soda', x - 1.0, R * 1.04, z, [[0, 0.04], [r * 0.8, 0.04], [r * 0.95, 0.6], [r * 0.95, 0.6], [0, 0.6]], 18, F[1], { axis: 'x', level: 1.6 });
-      b.lathe('gel', x - 1.0, R * 1.04, z, [[0, 0], [r, 0], [r, 0], [r * 1.08, 0.4], [r * 1.12, 0.55], [r * 1.2, 1.0], [R, 1.35]], 22, F[1], { axis: 'x' });
-      b.lathe('chrome', x + 0.33, R * 1.04, z, [[R, 0], [R * 1.05, 0.02], [R * 1.05, 0.1], [R * 0.95, 0.12], [R * 0.9, 0.02], [0, -0.1]], 22, F[4], { axis: 'x' });
-      for (const [dx, dz, c] of [[0.65, 0.05, 0.42], [0.98, -0.12, 0.36], [0.8, 0.34, 0.3]]) {
-        b.puff('gel', x + dx, c * 0.55, z + dz, c * 1.2, c, c, WHITE, { square: 0.25, nu: 12, nv: 6 });
-        b.puff('gloss', x + dx, c * 0.55, z + dz, c * 0.6, c * 0.5, c * 0.5, F[3], { square: 0.4, nu: 8, nv: 5 });
-      }
-      b.puff('gloss', x + 0.7, 0.03, z, 1.1, 0.14, 1.1, F[0], { square: 1, nu: 16, nv: 4 });
-    },
-  },
-  gates: {
-    /** A bent-tube sign, hung low. */
-    neon(b, pal, x, z, s) {
-      const F = pal.facades, y = s.base + 0.6;
-      b.puff('gloss', x, y, z, s.w * 1.02, 1.12, 0.5, shade(F[2], 0.7), { square: 0.3, nu: 20, nv: 10 });
-      const wave = Array.from({ length: 29 }, (_, i) => {
-        const t = i / 28;
-        return [x + (t - 0.5) * s.w * 0.78, y + Math.sin(t * Math.PI * 5) * 0.24, z + 0.32];
-      });
-      b.hose('emissive', wave, 0.07, 6, shade(pal.accentGlow, 1.15));
-      hoop(b, x, s.base + 1.75, z, 0.44, 0.13, F[5], { up: true, seg: 8, n: 22 });
-      for (const side of [-1, 1]) {
-        b.hose('chrome', [[x + side * 0.85, y + 0.5, z], [x + side * 0.85, y + 1.6, z]], 0.07, 7, F[4]);
-        crownCap(b, x + side * s.w * 0.46, y - 0.2, z + 0.28, 0.16, F[5], 21);
-      }
-    },
-  },
   blocks: {
     /** A machine wheeled into the lane. */
     machine(b, pal, x, z, s) {

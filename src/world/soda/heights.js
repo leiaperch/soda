@@ -1,5 +1,5 @@
 import { LANE_X } from '../layout.js';
-import { shade, WHITE, FOAM, PROFILES, vessel, ribbon, pipeline, tube, cup, balloon, ball, circle } from './vessels.js';
+import { shade, WHITE, FOAM, PROFILES, vessel, ribbon, pipeline, tube, cup, balloon, ball } from './vessels.js';
 import { spansOf } from './docks.js';
 import { gapLip } from './mechanics.js';
 
@@ -67,17 +67,6 @@ export const heights = {
       siphon(b, s * rng.range(52, 60), -24, -rng.range(4, 14), 52, F[(k + 3) % 4], F[5], -s, { seg: 14, far: true });
     }
   },
-  barriers: {
-    /** Balloons pinned down in a row. Jump them. */
-    balloons(b, pal, x, z, s) {
-      const F = pal.facades, r = s.h * 0.4;
-      for (const [i, dx] of [-0.78, 0, 0.78].entries()) {
-        b.puff('chrome', x + dx, s.h * 0.55, z, r * 2.05, s.h * 0.86, r * 2.05, [F[1], F[0], F[3]][i], { square: 0.95, nu: 18, nv: 10 });
-        b.lathe('chrome', x + dx, 0.05, z, [[0.13, 0], [0.05, 0.1]], 8, F[4]);
-      }
-      b.hose('gloss', [[x - s.w * 0.5, 0.08, z], [x, 0.08, z], [x + s.w * 0.5, 0.08, z]], 0.08, 7, F[5]);
-    },
-  },
   gates: {
     /** A cable car passing low over the lane. */
     cablecar(b, pal, x, z, s) {
@@ -94,15 +83,6 @@ export const heights = {
       b.hose('chrome', [[x, y + 0.6, z], [x, y + 0.8, z], [x + 0.16, top - 0.16, z]], 0.075, 8, WHITE);
       b.hose('gloss', [[x - 1.5, top - 0.02, z], [x, top - 0.06, z], [x + 1.5, top - 0.02, z]], 0.05, 6, shade(F[0], 0.3));
       for (const dx of [-0.14, 0.44]) b.lathe('chrome', x + dx, top - 0.2, z - 0.09, [[0, 0], [0.15, 0], [0.11, 0.09], [0.15, 0.18], [0, 0.18]], 12, F[5], { axis: 'x' });
-    },
-  },
-  blocks: {
-    /** A siphon standing in the lane. */
-    siphon(b, pal, x, z, s) {
-      const F = pal.facades;
-      siphon(b, x, 0, z, s.h * 1.18, F[0], F[5], -1, { seg: 24 });
-      b.hose('gloss', circle(x, 0.2, z, 0.96, { n: 26 }), 0.2, 9, F[1]);
-      b.lathe('chrome', x, 0, z, [[0.92, 0.5], [0.93, 1.25]], 24, F[4]);
     },
   },
 };

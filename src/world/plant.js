@@ -1,8 +1,6 @@
 import * as THREE from 'three';
 import { LANE_X, ROAD_HALF, CHUNK_LEN } from './layout.js';
-import {
-  shade, WHITE, FOAM, LAKE_Y, crownCap, bottle, can, straw, foamRaft, iceCube, ball, ribbon, pipeline, neonArch,
-} from './soda/vessels.js';
+import { shade, LAKE_Y, crownCap, bottle, can, straw, foamRaft, iceCube, ball, ribbon, pipeline, neonArch } from './soda/vessels.js';
 
 /**
  * THE BOTTLING PLANT, in chrome and clear plastic: three decks floating on a lake
@@ -117,33 +115,6 @@ export const PLANT_BARRIERS = {
 };
 
 export const PLANT_GATES = {
-  /** A U of clear pipe across one lane, foam at both mouths. Slide it. Its arms
-   *  stop below the camera, which follows her straight through. */
-  fillpipe(b, pal, x, z, s) {
-    const [, , , mint, cream, lemon] = pal.facades;
-    const R = 0.58;
-    const y = s.base + R + 0.12;
-    const half = s.w / 2 - 0.12;
-    const run = [];
-    for (let i = 0; i <= 2; i++) run.push([x - half, y + 1.35 - (i / 2) * 0.75, z]);
-    for (let i = 1; i < 6; i++) {
-      const t = (i / 6) * Math.PI * 0.5;
-      run.push([x - half + 0.6 * (1 - Math.cos(t)), y + 0.6 * (1 - Math.sin(t)), z]);
-    }
-    for (let i = 0; i <= 4; i++) run.push([x - half + 0.6 + (i / 4) * (2 * half - 1.2), y, z]);
-    const back = run.slice(0, -5).reverse().map(([px, py, pz]) => [2 * x - px, py, pz]);
-    const path = [...run, ...back.slice(1)];
-    b.hose('gel', path, R, 16, shade(mint, 1).lerp(WHITE, 0.25));
-    b.hose('soda', path, R * 0.74, 12, mint);
-    for (const side of [-1, 1]) {
-      b.puff('chrome', x + side * half, y + 1.4, z, R * 2.1, 0.62, R * 2.1, FOAM, { square: 1, nu: 14, nv: 7 });
-    }
-    for (const side of [-1, 0, 1]) {
-      b.lathe('chrome', x + side * 0.52 - 0.11, y, z, [[R, 0], [R * 1.16, 0.03], [R * 1.16, 0.19], [R, 0.22]],
-        18, side ? cream : lemon, { axis: 'x' });
-    }
-    b.puff('emissive', x, s.base + 0.07, z, s.w * 0.74, 0.12, 0.2, shade(pal.edge, 1.0), { nu: 10, nv: 4 });
-  },
 };
 
 export const PLANT_BLOCKS = {

@@ -53,9 +53,9 @@ export const ZONES = [
       decor: 'ring', soda: true,
       powers: [],
       obstacleKit: {
-        barrier: ['floats', 'joypad', 'discs'],
-        gate: ['noodles', 'shades', 'clamshell'],
-        block: ['stack', 'flipphone', 'player'],
+        barrier: ['roadblock', 'joypad', 'discs'],
+        gate: ['satellite', 'shades', 'clamshell'],
+        block: ['sodacan', 'flipphone', 'player'],
       },
       archTint: ['#ff2f96', '#22d0ff', '#7a5cff'],
       curve: 0.00030,
@@ -98,8 +98,8 @@ export const ZONES = [
       // read as "a road with water on it" is simply not emitted.
       powers: ['magnet'],
       obstacleKit: {
-        barrier: ['wheel', 'boombox', 'cassette'],
-        gate: ['bunting', 'shades', 'array'],
+        barrier: ['dolphin', 'boombox', 'cassette'],
+        gate: ['surfboard', 'shades', 'array'],
         block: ['highball', 'subwoofer', 'player'],
       },
       archTint: ['#3fe0ff'],
@@ -152,9 +152,9 @@ export const ZONES = [
       // half-sunk hull standing in a desert was the loudest possible sign that
       // this zone was the previous one repainted.
       obstacleKit: {
-        barrier: ['cubes', 'discs', 'cassette'],
-        gate: ['rock', 'marquee', 'shades'],
-        block: ['jar', 'monitors', 'flipphone'],
+        barrier: ['sneaker', 'discs', 'cassette'],
+        gate: ['trafficlight', 'marquee', 'shades'],
+        block: ['gaspump', 'monitors', 'flipphone'],
       },
       archTint: ['#22e0d0', '#ff6a1e'],
       curve: 0.00046,
@@ -195,8 +195,8 @@ export const ZONES = [
       decor: 'market', soda: true,
       powers: ['magnet', 'double', 'fizz'],
       obstacleKit: {
-        barrier: ['spill', 'cassette', 'joypad'],
-        gate: ['neon', 'marquee', 'clamshell'],
+        barrier: ['basket', 'cassette', 'joypad'],
+        gate: ['opensign', 'marquee', 'clamshell'],
         block: ['machine', 'flipphone', 'subwoofer'],
       },
       archTint: ['#ff1f7a', '#ff9a1e', '#22e0ff'],
@@ -242,10 +242,10 @@ export const ZONES = [
       decor: 'greenhouse', soda: true,
       powers: ['fizz', 'double', 'syrup'],
       obstacleKit: {
-        barrier: ['cucumber', 'joypad', 'boombox'],
-        gate: ['garland', 'array', 'clamshell'],
+        barrier: ['wateringcan', 'joypad', 'boombox'],
+        gate: ['flowerbox', 'array', 'clamshell'],
         block: ['jug', 'player', 'monitors'],
-        hedge: ['hedge', 'terrarium', 'bottlewall'],
+        hedge: ['boxhedge', 'terrarium', 'bottlewall'],
       },
       // A glass vault over the track and beds spilling onto the kerb: the
       // silhouette has to change, not just the colour.
@@ -294,7 +294,7 @@ export const ZONES = [
       powers: ['magnet', 'fizz', 'syrup'],
       obstacleKit: {
         barrier: ['rolled', 'boombox', 'discs'],
-        gate: ['taps', 'array', 'marquee'],
+        gate: ['container', 'array', 'marquee'],
         block: ['keg', 'subwoofer', 'monitors'],
       },
       archTint: ['#7fd0ff', '#ffb02e'],
@@ -346,9 +346,9 @@ export const ZONES = [
       // `crane` is only ever seen where a bumper would be wrong.
       powers: ['double', 'fizz', 'static'],
       obstacleKit: {
-        barrier: ['tokens', 'joypad', 'cassette'],
+        barrier: ['critters', 'joypad', 'cassette'],
         gate: ['controls', 'marquee', 'clamshell'],
-        block: ['slush', 'flipphone', 'player'],
+        block: ['cabinet', 'flipphone', 'player'],
       },
       archTint: ['#ff1fd0', '#00e5ff', '#c8ff1e'],
       feature: null,
@@ -398,9 +398,9 @@ export const ZONES = [
       // diagonals to survive at all.
       powers: ['magnet', 'syrup', 'cream'],
       obstacleKit: {
-        barrier: ['balloons', 'discs', 'boombox'],
+        barrier: ['suitcase', 'discs', 'boombox'],
         gate: ['cablecar', 'shades', 'array'],
-        block: ['siphon', 'player', 'monitors'],
+        block: ['airballoon', 'player', 'monitors'],
       },
       archTint: ['#ff3f9e', '#14d8dc'],
       feature: 'hole',
@@ -443,7 +443,7 @@ export const ZONES = [
       // only thing left to read is the track, which changes everything.
       powers: ['double', 'magnet', 'static'],
       // In a flight zone buildChunk turns every obstacle into a `panel`.
-      obstacleKit: { panel: ['handheld', 'panel', 'telly', 'tape'] },
+      obstacleKit: { panel: ['handheld', 'envelope', 'telly', 'tape'] },
       archTint: ['#00e5ff', '#8f6fff'],
       feature: null,
       // The whole zone is the mechanic: a 3x3 grid of lanes and altitudes.
@@ -500,7 +500,7 @@ export const ZONES = [
       powers: ['fizz', 'syrup', 'cream'],
       obstacleKit: {
         barrier: ['sixpack', 'boombox', 'joypad'],
-        gate: ['fillpipe', 'marquee', 'shades'],
+        gate: ['wrench', 'marquee', 'shades'],
         block: ['bottle', 'monitors', 'subwoofer'],
       },
       archTint: ['#ff1f7a', '#14d8c0'],
@@ -547,9 +547,9 @@ export const ZONES = [
       storm: true,
       powers: ['magnet', 'static', 'cream'],
       obstacleKit: {
-        barrier: ['ice', 'discs', 'cassette'],
-        gate: ['spoon', 'array', 'clamshell'],
-        block: ['shaker', 'subwoofer', 'flipphone'],
+        barrier: ['cones', 'discs', 'cassette'],
+        gate: ['thundercloud', 'array', 'clamshell'],
+        block: ['phonebooth', 'subwoofer', 'flipphone'],
       },
       // Sparse on purpose. At one gantry every 12 m the mint emissive stacked
       // into a solid wall of light the moment she was airborne and looking
@@ -670,8 +670,8 @@ export const ZONES = [
       // together rather than as one road that divided.
       powers: ['magnet', 'cream', 'static'],
       obstacleKit: {
-        barrier: ['fallen', 'discs', 'boombox'],
-        gate: ['twist', 'marquee', 'array'],
+        barrier: ['battery', 'discs', 'boombox'],
+        gate: ['magnet', 'marquee', 'array'],
         block: ['icepop', 'monitors', 'player'],
       },
       // The two tints are the branches' own colours, and forkGates() reads
@@ -769,9 +769,9 @@ export const ZONES = [
       // seen from another floor, which here is most of the time.
       powers: ['syrup', 'cream', 'magnet'],
       obstacleKit: {
-        barrier: ['tubes', 'boombox', 'cassette'],
-        gate: ['shelf', 'clamshell', 'marquee'],
-        block: ['crate', 'player', 'monitors'],
+        barrier: ['floppies', 'boombox', 'cassette'],
+        gate: ['keyboard', 'clamshell', 'marquee'],
+        block: ['microscope', 'player', 'monitors'],
       },
       // No arches: they would land inside the road above.
       archTint: ['#9dff2e', '#f0ffd0'],

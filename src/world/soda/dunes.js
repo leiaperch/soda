@@ -1,5 +1,5 @@
 import { LANE_X, ROAD_HALF } from '../layout.js';
-import { shade, WHITE, PROFILES, vessel, ribbon, tube, disc, crownCap } from './vessels.js';
+import { shade, WHITE, PROFILES, vessel, ribbon, disc } from './vessels.js';
 
 /** THE SUGAR FLATS. Orange syrup under mirrored sand; its container is the capacitor jar. */
 
@@ -113,35 +113,4 @@ export const dunes = {
     }
   },
 
-  barriers: {
-    /** Three lit cubes in a row. Jump them. */
-    cubes(b, pal, x, z, s) {
-      const F = pal.facades;
-      for (const [i, dx] of [-0.76, 0, 0.76].entries()) {
-        const h = i === 1 ? s.h * 0.96 : s.h * 0.84;
-        b.at(x + dx, h / 2, z, (i - 1) * 0.16);
-        b.puff('gel', 0, 0, 0, 0.76, h, 0.74, i === 1 ? F[1] : F[2], { square: 0.2, nu: 16, nv: 8 });
-        b.puff('chrome', 0, 0, 0, 0.44, h * 0.56, 0.44, i === 1 ? F[1] : F[2], { square: 1, nu: 14, nv: 8 });
-        b.pop();
-      }
-    },
-  },
-  gates: {
-    /** A lit tube laid across the lane, slung from a bow. */
-    rock(b, pal, x, z, s) {
-      const F = pal.facades, r = 0.42, y = s.base + r * 1.15 + 0.03;
-      const pts = Array.from({ length: 21 }, (_, i) => [x - s.w * 0.54 + (s.w * 1.08 * i) / 20, y, z]);
-      tube(b, pts, r, 16, F[1], { joints: 4, core: 'emissive' });
-      for (const side of [-1, 1]) {
-        b.hose('chrome', [[x + side * 0.9, y + r, z], [x + side * 0.9, y + 1.3, z], [x + side * 0.55, y + 1.85, z], [x, y + 2.0, z]], 0.1, 8, WHITE);
-      }
-      crownCap(b, x, y + 1.95, z, 0.4, F[5], 42);
-    },
-  },
-  blocks: {
-    /** The jar, in her lane. */
-    jar(b, pal, x, z, s) {
-      capacitor(b, x, 0, z, s.w / 0.76, pal, 1);
-    },
-  },
 };

@@ -94,20 +94,6 @@ export const docks = {
       for (const side of [-1, 1]) b.puff('gloss', x + side * 0.8, 0.12, z + 0.44, 0.36, 0.26, 0.36, F[3], { square: 0.5, nu: 10, nv: 6 });
     },
   },
-  gates: {
-    /** A tap rail: three handles up, nothing poured below the bar. */
-    taps(b, pal, x, z, s) {
-      const F = pal.facades, r = 0.32, y = s.base + r + 0.3;
-      const pts = Array.from({ length: 9 }, (_, i) => [x - s.w * 0.52 + (s.w * 1.04 * i) / 8, y, z]);
-      b.hose('gel', pts, r * 1.25, 14, WHITE);
-      b.hose('soda', pts, r * 0.92, 10, F[5]);
-      for (const side of [-1, 1]) b.puff('gloss', x + side * s.w * 0.53, y, z, 0.7, 0.96, 0.96, F[3], { square: 0.7, nu: 14, nv: 8 });
-      for (let i = -1; i <= 1; i++) {
-        b.lathe('chrome', x + i * 0.68, s.base + 0.02, z + 0.3, [[0.09, 0], [0.12, 0.05], [0.1, 0.45]], 10, WHITE);
-        b.lathe('gloss', x + i * 0.68, y + 0.3, z, [[0.09, 0], [0.08, 0.4], [0.2, 0.52], [0.23, 1.0], [0.14, 1.22], [0, 1.26]], 14, F[[1, 0, 3][i + 1]]);
-      }
-    },
-  },
   blocks: {
     /** A keg standing in the lane. */
     keg(b, pal, x, z, s) {

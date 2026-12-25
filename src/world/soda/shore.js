@@ -1,7 +1,5 @@
 import { ROAD_HALF } from '../layout.js';
-import {
-  WHITE, LAKE_Y, PROFILES, vessel, lake, tube, hoop, disc, lamp, ball, straw, foamRaft, iceCube,
-} from './vessels.js';
+import { WHITE, LAKE_Y, PROFILES, vessel, lake, hoop, disc, lamp, ball, straw, foamRaft, iceCube } from './vessels.js';
 
 /** THE SHORE. Blue lagoon; its container is the highball, its suns are half-sunk discs. */
 
@@ -56,31 +54,6 @@ export const shore = {
     }
   },
 
-  barriers: {
-    /** Half a disc stuck in the swell. Jump it. */
-    wheel(b, pal, x, z, s) {
-      disc(b, x, 0, z, s.h * 0.985, pal.facades[0], { half: true, d: 0.3, seg: 44 });
-      foamAt(b, x, z + 0.4, 1.0);
-      foamAt(b, x - 0.9, z, 0.6);
-      foamAt(b, x + 0.9, z, 0.6);
-    },
-  },
-  gates: {
-    /** A boom of clear floats between two lamps. */
-    bunting(b, pal, x, z, s) {
-      const F = pal.facades, y = s.base + 1.05;
-      const pts = Array.from({ length: 13 }, (_, i) => {
-        const t = i / 12 - 0.5;
-        return [x + t * s.w * 1.08, y + t * t * 1.4, z];
-      });
-      tube(b, pts, 0.13, 8, F[3]);
-      for (let i = 0; i < 5; i++) {
-        const px = x + (i - 2) * s.w * 0.2, top = y + ((i - 2) * 0.2) ** 2 * 1.4;
-        b.puff('gel', px, (top + s.base) / 2 + 0.03, z, s.w * 0.19, top - s.base - 0.02, 0.22, F[[0, 5, 3, 1, 2][i]], { square: 0.7, nu: 12, nv: 7 });
-      }
-      for (const side of [-1, 1]) lamp(b, x + side * s.w * 0.54, y - 0.5, z, 2.1, 0.7, F[side > 0 ? 3 : 0]);
-    },
-  },
   blocks: {
     /** A highball run aground. */
     highball(b, pal, x, z, s) {
@@ -93,6 +66,3 @@ export const shore = {
   },
 };
 
-function foamAt(b, x, z, w) {
-  b.puff('chrome', x, 0.03, z, w, 0.24, 0.6, WHITE, { square: 1, nu: 10, nv: 5 });
-}

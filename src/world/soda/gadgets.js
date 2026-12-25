@@ -1,4 +1,5 @@
 import { shade, WHITE, disc, monitor, tube, circle } from './vessels.js';
+import { letters } from './objects.js';
 
 /**
  * Obstacles any zone can borrow, painted with its flavours: the objects of the
@@ -34,15 +35,16 @@ const barriers = {
   },
   /** A cassette on its edge. */
   cassette(b, pal, x, z, s) {
-    const F = pal.facades, front = z + 0.17;
-    b.puff('gel', x, 0.5, z, 2.1, 0.98, 0.34, F[2], { square: 0.16, nu: 20, nv: 8 });
-    b.puff('gloss', x, 0.56, z + 0.02, 1.8, 0.62, 0.34, F[1], { square: 0.2, nu: 16, nv: 6 });
-    b.box('gloss', x, 0.7, front + 0.02, 1.6, 0.1, 0.03, WHITE);
-    b.puff('gloss', x, 0.5, z + 0.05, 1.2, 0.34, 0.34, shade(F[2], 0.16), { square: 0.5, nu: 16, nv: 6 });
+    const F = pal.facades, front = z + 0.19;
+    b.puff('gloss', x, 0.52, z, 2.16, 1.02, 0.36, F[2], { square: 0.12, nu: 20, nv: 8 });
+    b.box('gloss', x, 0.27, z + 0.02, 1.86, 0.7, 0.36, WHITE);
+    b.box('gloss', x, 0.84, front + 0.015, 1.86, 0.1, 0.02, F[1]);
+    b.box('gloss', x, 0.34, front + 0.02, 1.36, 0.42, 0.03, shade(F[2], 0.12));
     for (const side of [-1, 1]) {
-      dial(b, 'chrome', x + side * 0.38, 0.5, front + 0.07, [[0.15, 0], [0.13, 0.04], [0.06, 0.04]], WHITE, 14);
-      dial(b, 'emissive', x + side * 0.38, 0.5, front + 0.1, [[0.055, 0], [0, 0.01]], F[0], 10);
+      dial(b, 'gloss', x + side * 0.42, 0.55, front + 0.05, [[0.19, 0], [0.17, 0.03], [0.1, 0.03]], WHITE, 18);
+      dial(b, 'gloss', x + side * 0.42, 0.55, front + 0.055, [[0.1, 0.02], [0, 0.02]], shade(F[2], 0.12), 6);
     }
+    b.puff('gloss', x, 0.13, z + 0.06, 1.3, 0.24, 0.36, shade(F[2], 0.5), { square: 0.2, nu: 14, nv: 5 });
   },
   /** A game pad stood on its grips. */
   joypad(b, pal, x, z) {
@@ -73,24 +75,23 @@ const gates = {
   marquee(b, pal, x, z, s) {
     const F = pal.facades, y = s.base + 1.12;
     b.puff('gloss', x, y, z, s.w * 0.98, 1.15, 0.5, shade(F[0], 0.2), { square: 0.2, nu: 16, nv: 6 });
-    for (let row = 0; row < 5; row++) {
-      for (let col = 0; col < 13; col++) {
-        const lit = Math.abs(((col + 13) % 6) - 2.5) < 2.8 - row * 0.62;
-        if (lit) b.box('emissive', x - 0.9 + col * 0.15, y + 0.26 - row * 0.14, z + 0.27, 0.09, 0.09, 0.02, F[1]);
-      }
-    }
+    letters(b, 'SODA', x, y, z + 0.27, 1.76, 0.68, F[1]);
     for (const dy of [-0.6, 0.6]) b.hose('chrome', [[x - 1.1, y + dy, z], [x + 1.1, y + dy, z]], 0.08, 8, WHITE);
   },
-  /** Wraparound shades, lenses down. */
+  /** A pair of sunglasses. */
   shades(b, pal, x, z, s) {
-    const F = pal.facades, y = s.base + 0.98;
+    const F = pal.facades, y = s.base + 0.92, rim = F[1], dark = shade(F[2], 0.08);
     for (const side of [-1, 1]) {
-      b.puff('gel', x + side * 0.56, y, z + 0.06, 1.1, 0.82, 0.34, F[0], { square: 0.62, nu: 18, nv: 8 });
-      b.puff('chrome', x + side * 0.56, y, z - 0.02, 0.94, 0.66, 0.3, F[2], { square: 0.66, nu: 16, nv: 6 });
-      b.hose('gloss', [[x + side * 1.08, y + 0.2, z], [x + side * 1.16, y + 0.26, z - 0.4], [x + side * 1.1, y + 0.2, z - 1.0], [x + side * 1.04, y - 0.1, z - 1.3]],
-        0.08, 8, F[1]);
+      const cx = x + side * 0.58;
+      b.puff('gloss', cx, y, z, 1.12, 0.96, 0.24, rim, { square: 0.5, nu: 20, nv: 8 });
+      b.puff('gloss', cx, y - 0.02, z + 0.06, 0.86, 0.7, 0.24, dark, { square: 0.5, nu: 18, nv: 6 });
+      for (const [dx, w] of [[-0.12, 0.1], [0.06, 0.05]]) {
+        b.quad('emissive', [cx + dx - 0.1, y - 0.2, z + 0.2], [cx + dx - 0.1 + w, y - 0.2, z + 0.2],
+          [cx + dx + 0.1 + w, y + 0.18, z + 0.2], [cx + dx + 0.1, y + 0.18, z + 0.2], WHITE);
+      }
+      b.hose('gloss', [[x + side * 1.1, y + 0.26, z], [x + side * 1.14, y + 0.28, z - 0.2], [x + side * 1.1, y + 0.24, z - 0.36]], 0.08, 8, rim);
     }
-    b.hose('chrome', [[x - 1.12, y + 0.36, z + 0.05], [x - 0.5, y + 0.48, z + 0.12], [x, y + 0.36, z + 0.14], [x + 0.5, y + 0.48, z + 0.12], [x + 1.12, y + 0.36, z + 0.05]], 0.09, 8, WHITE);
+    b.hose('gloss', [[x - 0.22, y + 0.16, z + 0.04], [x, y + 0.26, z + 0.06], [x + 0.22, y + 0.16, z + 0.04]], 0.08, 8, rim);
   },
   /** A hanging line of loudspeakers. */
   array(b, pal, x, z, s) {

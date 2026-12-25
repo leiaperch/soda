@@ -104,12 +104,12 @@ export function bottle(b, x, y, z, H, flavour, { fill = 0.72, cap, label = WHITE
 const CAN_SEG = 24;
 
 /** A drinks can, standing. `h` is its height; the radius follows from it. */
-export function can(b, x, y, z, h, color, { stripe = WHITE, seg = 16, axis = 'y', r = h * 0.27 } = {}) {
+export function can(b, x, y, z, h, color, { stripe = WHITE, seg = 16, axis = 'y', r = h * 0.27, skin = 'chrome' } = {}) {
   // The livery is one tilted orbit: a plane cut through the wall, no wave.
   const orbit = (at) => (a) => h * (at + 0.13 * Math.sin(a + 0.6));
   const bottom = () => h * 0.09, top = () => h * 0.89;
-  for (const [key, from, to, tone] of [['chrome', bottom, orbit(0.42), color], ['chrome', orbit(0.42), orbit(0.56), stripe],
-    ['chrome', orbit(0.56), top, color]]) {
+  for (const [key, from, to, tone] of [[skin, bottom, orbit(0.42), color], [skin, orbit(0.42), orbit(0.56), stripe],
+    [skin, orbit(0.56), top, color]]) {
     b.sheet(key, [from, to].map((edge) => Array.from({ length: CAN_SEG + 1 }, (_, i) => {
       const a = (i / CAN_SEG) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), v = edge(a);
       return axis === 'x'

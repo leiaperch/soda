@@ -41,33 +41,4 @@ export const ring = {
     }
   },
 
-  barriers: {
-    /** Clear rings standing on edge. Jump them. */
-    floats(b, pal, x, z, s) {
-      const r = s.h * 0.24, R = s.h / 2 - r * 1.15;
-      for (const [i, dx] of [-0.72, 0, 0.72].entries()) {
-        hoop(b, x + dx, s.h / 2, z + (i % 2) * 0.12 - 0.06, R, r, pal.facades[i % 2 ? 2 : 0], { up: true, joints: 8, seg: 9, n: 24 });
-      }
-    },
-  },
-  gates: {
-    /** Four conduits clamped together between two orbs. */
-    noodles(b, pal, x, z, s) {
-      const y = s.base + 0.39;
-      for (const [i, [dy, dz]] of [[0, 0], [0.5, 0.18], [0.5, -0.3], [0.98, 0]].entries()) {
-        const pts = Array.from({ length: 9 }, (_, k) => [x - s.w * 0.52 + (s.w * 1.04 * k) / 8, y + dy, z + dz]);
-        b.hose(i % 2 ? 'chrome' : 'pearl', pts, 0.29, 12, pal.facades[[0, 1, 3, 2][i]]);
-      }
-      for (const side of [-1, 1]) {
-        b.lathe('chrome', x + side * 0.72 - 0.1, y + 0.48, z - 0.04, [[0.8, 0], [0.86, 0.04], [0.86, 0.16], [0.8, 0.2]], 18, WHITE, { axis: 'x' });
-        ball(b, x + side * s.w * 0.52, y + 0.5, z, 0.62, [pal.accentGlow, WHITE]);
-      }
-    },
-  },
-  blocks: {
-    /** A short tower of cells, planted in the lane. */
-    stack(b, pal, x, z, s) {
-      cellTower(b, x, 0, z, s.w * 0.46, 4, pal.facades, 0, { seg: 22, taper: 0.3 });
-    },
-  },
 };

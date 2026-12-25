@@ -1,5 +1,5 @@
 import { LANE_X, ROAD_HALF, FLOOR_Y } from '../layout.js';
-import { WHITE, PROFILES, vessel, ribbon, disc, ball, bottle } from './vessels.js';
+import { PROFILES, vessel, ribbon, disc, ball, bottle } from './vessels.js';
 import { stackFrame } from './mechanics.js';
 
 /** THE STACK. Lime acid, inside the fridge: three shelves, and racks of tubes from floor to ceiling. */
@@ -44,39 +44,5 @@ export const stack = {
       rack(b, s * rng.range(30, 34), FLOOR - 4, -4, 5, 36, pal, k + 1, { gap: 9, seg: 12, far: true });
       vessel(b, s * rng.range(56, 64), FLOOR - 6, -rng.range(10, 40), 58, PROFILES.flask, F[(k + 3) % 4], { fill: 0.5, seg: 14, far: true });
     }
-  },
-  barriers: {
-    /** Stoppered tubes lying in their tray. Jump it. */
-    tubes(b, pal, x, z, s) {
-      const F = pal.facades, w = s.w * 0.92;
-      b.puff('chrome', x, 0.16, z, s.w, 0.34, s.d * 1.2, F[4], { square: 0.4 });
-      for (const [y, dz, c] of [[0.42, 0.2, 0], [0.42, -0.2, 1], [0.78, 0, 5]]) {
-        const r = 0.235;
-        b.lathe('gel', x - w / 2, y, z + dz, [[0, 0], [r * 0.6, 0.03], [r, 0.2], [r, w * 0.86]], 14, WHITE, { axis: 'x' });
-        b.lathe('gloss', x - w / 2, y, z + dz, [[0, 0.05], [r * 0.5, 0.07], [r * 0.8, 0.22], [r * 0.8, w * 0.8], [0, w * 0.8]], 12, F[c], { axis: 'x' });
-        b.lathe('gloss', x - w / 2, y, z + dz, [[r * 1.08, w * 0.84], [r * 1.08, w * 0.9], [r * 0.94, w], [0, w]], 14, F[3], { axis: 'x' });
-      }
-    },
-  },
-  gates: {
-    /** The shelf above, with its row of ring pulls. */
-    shelf(b, pal, x, z, s) {
-      const F = pal.facades, y = s.base + 0.22;
-      b.puff('gloss', x, y, z, s.w * 1.06, 0.4, s.d * 1.3, F[5], { square: 0.3, nu: 18, nv: 7 });
-      for (let i = -1; i <= 1; i++) {
-        const c = F[[0, 2, 1][i + 1]];
-        b.lathe('gloss', x + i * 0.72, y + 0.2, z, [[0, 0], [0.26, 0], [0.31, 0.08], [0.31, 0.92], [0.25, 1.04], [0, 1.04]], 16, c,
-          { paint: (h) => (h > 0.3 && h < 0.66 ? F[4] : c) });
-      }
-    },
-  },
-  blocks: {
-    /** A crate of tubes, standing. */
-    crate(b, pal, x, z, s) {
-      const F = pal.facades;
-      b.puff('gloss', x, 0.62, z, s.w * 0.98, 1.24, s.d * 1.05, F[3], { square: 0.22, nu: 20, nv: 9 });
-      b.puff('chrome', x, 0.72, z + s.d * 0.5, s.w * 0.5, 0.4, 0.12, F[4], { square: 0.5, nu: 12, nv: 6 });
-      for (const [i, dx] of [-0.72, 0, 0.72].entries()) vessel(b, x + dx, 0.5, z, s.h * 0.86, PROFILES.tube, F[[0, 2, 5][i]], { fill: 0.76, seg: 16 });
-    },
   },
 };

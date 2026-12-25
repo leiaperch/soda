@@ -1,7 +1,5 @@
 import { LANE_X, ROAD_HALF } from '../layout.js';
-import {
-  shade, WHITE, LAKE_Y, PROFILES, vessel, lake, ribbon, pipeline, tube, disc, bottle, foamRaft, leaf,
-} from './vessels.js';
+import { shade, WHITE, LAKE_Y, PROFILES, vessel, lake, ribbon, pipeline, disc, bottle, foamRaft, leaf } from './vessels.js';
 
 /** THE GREENHOUSE. Lime and mint, grown in chrome; its containers are the infusion jug and the bell jar. */
 
@@ -80,33 +78,6 @@ export const greenhouse = {
     }
   },
 
-  barriers: {
-    /** A growing tube laid across the lane: sprouts inside, chrome ends. Jump it. */
-    cucumber(b, pal, x, z, s) {
-      const F = pal.facades, r = s.h * 0.43, w = s.w * 0.98, y = r + 0.05;
-      b.lathe('gel', x - w / 2, y, z, [[r, 0.1], [r, w - 0.1]], 24, F[0], { axis: 'x' });
-      b.lathe('soda', x - w / 2, y, z, [[r * 0.7, 0.1], [r * 0.7, w - 0.1]], 18, F[3], { axis: 'x', level: w + 1 });
-      for (const at of [0, w / 2 - 0.09, w - 0.18]) {
-        b.lathe('chrome', x - w / 2 + at, y, z, [[0, 0], [r * 0.8, 0], [r * 1.05, 0.04], [r * 1.05, 0.14], [r * 0.8, 0.18], [0, 0.18]], 24, WHITE, { axis: 'x' });
-      }
-      for (const dx of [-0.5, 0.5]) leaf(b, x + dx, y + r * 0.9, z, 0.5, dx > 0 ? 0.4 : 2.7, 0.35, F[1]);
-    },
-  },
-  gates: {
-    /** A vine across the lane, leaves up. */
-    garland(b, pal, x, z, s) {
-      const F = pal.facades, y = s.base + 0.34;
-      const pts = Array.from({ length: 13 }, (_, i) => {
-        const t = i / 12 - 0.5;
-        return [x + t * s.w * 1.1, y + t * t * 3 + Math.sin(i * 1.6) * 0.06, z];
-      });
-      tube(b, pts, 0.2, 10, F[3], { joints: 5, core: 'emissive' });
-      for (let i = 1; i < 12; i++) leaf(b, pts[i][0], pts[i][1] + 0.08, z, 0.95, Math.PI * (0.5 + (i % 2 ? 0.28 : -0.28)), 0.9, i % 2 ? F[0] : F[1]);
-      for (const i of [3, 6, 9]) {
-        b.puff('chrome', pts[i][0], pts[i][1] + 0.34, z + 0.2, 0.5, 0.5, 0.5, F[2], { square: 1, nu: 12, nv: 7 });
-      }
-    },
-  },
   blocks: {
     /** An infusion jug left on the path. */
     jug(b, pal, x, z, s) {

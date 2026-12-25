@@ -1,6 +1,5 @@
 import { OBSTACLE } from './layout.js';
 import { BARRIERS, BLOCKS, GATES, HEDGES, PANELS } from './soda/index.js';
-import { SIGNALS } from './soda/signals.js';
 import { bumper, divider, drift } from './soda/mechanics.js';
 
 /**
@@ -49,6 +48,5 @@ export function buildObstacle(b, pal, o, x, name) {
   const form = FIXED[o.t] || FORMS[o.t][name];
   b.at(0, o.lift || 0, 0, 0);
   form(b, pal, x, -o.z, spec);
-  if (SIGNALS[o.t]) SIGNALS[o.t](b, x, -o.z, spec, pal);
   b.pop();
 }
