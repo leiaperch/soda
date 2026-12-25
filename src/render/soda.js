@@ -286,6 +286,9 @@ export function createSodaMaterials(renderer, applyBend) {
     }),
   };
   const rider = worn(flat(applyBend));
+  rider.hair = plastic(flat(applyBend), 'soda-gloss', {
+    roughness: 0.34, envMap: studio, envMapIntensity: 0.8, side: THREE.DoubleSide,
+  }, GLOSS_OUT);
   return {
     ...scenery,
     rider,

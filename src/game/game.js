@@ -92,7 +92,6 @@ export class Game {
     this.stage.materials.setStudio(zone.studio);
     this.track.setZone(zone);
     this.fizz.setZone(zone);
-    this.player.dress(zone.props.soda);
 
     // A zone can bend the rules: gravity on The Docks, crosswind on The
     // Heights, the whole speed envelope on The Core.

@@ -5,6 +5,8 @@ import { LANE_X, ALT_Y, FLOOR_Y } from '../world/layout.js';
 import { hillAt } from '../render/materials.js';
 import { loadCourier } from './courier.js';
 import { Animator, loadClips } from './animator.js';
+import { Tails } from './tails.js';
+import { Footing } from './footing.js';
 
 /** The export faces +Z, which is straight at the chase camera. Half a turn
  *  puts her back to us and her nose down the track. */
@@ -134,6 +136,25 @@ function buildCourier(materials) {
   return group;
 }
 
+const SHADOW_SIZE = 1.5;
+
+/** A soft disc on the surface under her: it grounds her, and marks the landing. */
+function contactShadow() {
+  const size = 64;
+  const data = new Uint8Array(size * size * 4);
+  for (let i = 0; i < size * size; i++) {
+    const d = Math.hypot((i % size) - 31.5, Math.floor(i / size) - 31.5) / 31.5;
+    data.set([20, 10, 60, 255 * 0.62 * Math.max(0, 1 - d) ** 1.4], i * 4);
+  }
+  const map = new THREE.DataTexture(data, size, size);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.needsUpdate = true;
+  const geometry = new THREE.PlaneGeometry(SHADOW_SIZE, SHADOW_SIZE).rotateX(-Math.PI / 2);
+  const disc = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
+  disc.frustumCulled = false;
+  return disc;
+}
+
 export class Player {
   constructor(scene, materials) {
     this.root = new THREE.Group();
@@ -185,6 +206,8 @@ export class Player {
     this.ring.frustumCulled = false;
     this.ring.visible = false;
     this.root.add(this.ring);
+    this.shadow = contactShadow();
+    this.root.add(this.shadow);
     /** Written by the game: `{ colour, pulse }` for the drink that is up. */
     this.aura = null;
 
@@ -204,22 +227,14 @@ export class Player {
       disposeGroup(this.mesh);
       rig.rotation.y = MODEL_FACING;
       this.mesh = rig;
-      this.dress(this.dressed);
       this.tilt.add(rig);
+      this.tails = new Tails(rig, this.root);
 
       // Only worth fetching the clips if there is a skeleton to drive.
       const clips = await loadClips();
+      this.footing = new Footing(rig);
       this.animated = this.animator.attach(rig, clips);
     });
-  }
-
-  /** Blown-plastic zones: kit on, and vinyl instead of chrome. */
-  dress(on) {
-    this.dressed = !!on;
-    const { kit, skins } = this.mesh.userData;
-    if (!kit) return;
-    kit.setVisible(this.dressed);
-    for (const { mesh, chrome, vinyl } of skins) mesh.material = this.dressed ? vinyl : chrome;
   }
 
   /** @param {number} level - charge, 0 to 1, shown by the can on her back. */
@@ -385,6 +400,16 @@ export class Player {
   }
 
   update(dt, speed, time) {
+    this._move(dt, speed, time);
+    const height = this.y - this.floor;
+    this.shadow.visible = !this.flying;
+    this.shadow.position.y = 0.045 - height;
+    this.shadow.scale.setScalar(1 / (1 + height * 0.22));
+    if (this.footing) this.footing.update(dt, this);
+    if (this.tails) this.tails.update(dt, speed);
+  }
+
+  _move(dt, speed, time) {
     this.stunned = Math.max(0, this.stunned - dt);
     this.z -= speed * dt;
 
