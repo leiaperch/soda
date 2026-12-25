@@ -1,5 +1,7 @@
 # Audit du gameplay, 25 décembre 2026
 
+Mise à jour du 25 décembre au soir : les cinq bugs sont corrigés et les niveaux faibles ont leur mécanisme. Les chiffres ci-dessous datent d'avant ; les nouveaux sont dans `docs/mecanismes.md`.
+
 ## Méthode et limites
 
 `tools/audit-gameplay.mjs` joue les 15 niveaux avec le vrai code du jeu, sans affichage. Quatre joueurs simulés passent chacun 8 parties par niveau : un qui ne touche à rien, un débutant, un parfait et un « moyen » qui réagit en retard et se trompe parfois.

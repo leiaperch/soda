@@ -55,19 +55,17 @@ Contrôles, à relancer après chaque retouche :
 - Temps d'image : rendre 12 images puis un seul `readPixels`. Un `readPixels`
   par image ajoute environ 20 ms d'attente et donne 28 ms partout.
 
-## Prochaine étape : les corrections de gameplay
+## Gameplay : mécanismes livrés, à juger en jouant
 
-`docs/audit-gameplay.md` classe les 15 niveaux (bugs, trop simples, trop durs) et
-propose un ordre. **Rien n'en est appliqué**, Léïa choisit le lot de départ.
+Les cinq bugs de l'audit et les neuf mécanismes sont dans le code, commités en local. Règles et mesures dans `docs/mecanismes.md`. `SODA-test.apk` (15 zones ouvertes) les contient ; elle n'a été lancée ni sur téléphone ni dans l'émulateur.
 
-Retours de Léïa du 25 décembre, traités : le mur de The Market (cinq façades au
-bord de route), la barre à ballons de The Heights (cabine de téléphérique), la
-répétition des objets, l'alignement dans The Vault, la sensation de vitesse.
-Tout reste à juger en jouant, dont le volume du vent (`WIND`, `game/sfx.js`).
+- La vitesse gagnée passe par `src/game/surge.js`, ajoutée à l'allure du niveau puis retirée avant la rampe. Écrire dans `speed` à la place la rendrait permanente.
+- `src/world/movers.js` porte les caisses et l'inondation. `raftX()` sert au dessin et à la collision.
+- Les caisses sont amarrées au bord d'arrivée : centrées, elles créaient une bande de vitesses où sauter au bord faisait tomber.
+- Pas d'obstacle à sauter juste après un trou des Docks : la gravité y est faible et le saut retombe dans le trou suivant.
+- Les signaux au sol des rafales sont blancs sur noir, parce que jaune, cyan et rouge sont réservés aux gestes.
 
-`docs/mecanismes.md` propose des mécanismes, deux pour tout le jeu et un par
-niveau faible. Rien n'en est codé, **Léïa choisit**. `SODA-test.apk` contient
-tout sauf ces propositions, avec les 15 zones ouvertes.
+Prochaine étape : le retour de Léïa après avoir joué, surtout sur The Docks, The Vault et la fréquence de la canette. Ensuite, les textes et captures du store. The Greenhouse et The Vault se finissent encore une fois sur deux sans jouer.
 
 ## Où en est le jeu
 
