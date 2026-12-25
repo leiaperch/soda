@@ -1,7 +1,8 @@
 # SODA — note de passation
 
 Mise à jour le 2026-12-25 : refonte « Sous pression » validée, coursière et
-obstacles refaits, audit du gameplay écrit. Tout ce qui suit est ce qu'on ne peut pas déduire du code ni de
+obstacles refaits, audit du gameplay écrit, formes variées à chaque passage et
+passe de vitesse faites. Tout ce qui suit est ce qu'on ne peut pas déduire du code ni de
 l'historique git.
 
 ---
@@ -28,6 +29,13 @@ laiteux. Comparaison : `shots/avant-apres-y2k.png` (dossier ignoré par git).
 - `world/soda/signals.js` : jaune pour sauter, cyan pour glisser, croix rouge
   pour changer de voie. Ces couleurs ne servent à rien d'autre sur la route.
 - `world/soda/gadgets.js` : 12 formes communes, trois formes par verbe et par zone.
+- `world/obstacles.js`, `castForms` : chaque tronçon a trois habillages
+  (`DRESSINGS`, `world/chunks.js`), changés à chaque passage. Les places et les
+  zones de choc ne bougent pas.
+- `world/rush.js` : bornes au bord de route et traînées d'air. Avec `CHASE` et
+  `sense` (`game/game.js`), la caméra se rapproche selon la part de vitesse
+  atteinte à l'arrivée du niveau. Élargir le champ seul ralentit le décor
+  lointain. Ne pas baisser la caméra : des portiques montent à 4 m.
 - Formes communes dans `world/soda/vessels.js`, un fichier par zone à côté.
 - `zone.bloom` règle le bloom par zone : avec le seuil commun, le plastique
   brillant brûlait 45 % de l'image.
@@ -36,7 +44,7 @@ laiteux. Comparaison : `shots/avant-apres-y2k.png` (dossier ignoré par git).
 
 Contrôles, à relancer après chaque retouche :
 
-- `node tools/audit-hitboxes.mjs` : 57 formes, 0 hors gabarit.
+- `node tools/audit-hitboxes.mjs` : 68 formes, 0 hors gabarit.
 - `node tools/audit-chunks.mjs` : budget de 36 000 triangles par tronçon. The
   Stack et The Market sont juste dessous.
 - `node tools/audit-gameplay.mjs [parties] [zones]` : quatre robots jouent chaque
@@ -52,13 +60,14 @@ Contrôles, à relancer après chaque retouche :
 `docs/audit-gameplay.md` classe les 15 niveaux (bugs, trop simples, trop durs) et
 propose un ordre. **Rien n'en est appliqué**, Léïa choisit le lot de départ.
 
-Retours de Léïa du 25 décembre : The Market donne « un mur du même obstacle »,
-un obstacle de The Heights est méconnaissable (elle n'a pas dit lequel, la barre
-à cinq ballons est la candidate), le perso ne s'alignait pas dans The Vault. Ce
-dernier point est corrigé : `FLIGHT_CENTRE` (`world/layout.js`) place anneaux,
-cellules et corps au même niveau. Les deux autres sont mesurés dans l'audit,
-section « La répétition », et attendent son accord. Planches des modèles :
-`shots/modeles-1.png` à `modeles-5.png`. `SODA-test.apk` contient la correction.
+Retours de Léïa du 25 décembre, traités : le mur de The Market (cinq façades au
+bord de route), la barre à ballons de The Heights (cabine de téléphérique), la
+répétition des objets, l'alignement dans The Vault, la sensation de vitesse.
+Tout reste à juger en jouant, dont le volume du vent (`WIND`, `game/sfx.js`).
+
+`docs/mecanismes.md` propose des mécanismes, deux pour tout le jeu et un par
+niveau faible. Rien n'en est codé, **Léïa choisit**. `SODA-test.apk` contient
+tout sauf ces propositions, avec les 15 zones ouvertes.
 
 ## Où en est le jeu
 

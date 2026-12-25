@@ -6,7 +6,7 @@
 
 Les pourcentages viennent de 8 parties par case : un écart d'une partie vaut 12 points. Ces robots mesurent les chocs, le rythme et les morts. Ils ne disent pas si un niveau est amusant, et le joueur moyen est un réglage, pas une moyenne de vrais joueurs.
 
-Aucune des corrections proposées ici n'est appliquée. Seuls l'aspect des obstacles et le personnage ont changé.
+Aucune des corrections proposées ici n'est appliquée. Seuls l'aspect et la variété des obstacles, le personnage et le rendu de la vitesse ont changé.
 
 ## Vue d'ensemble
 
@@ -79,34 +79,32 @@ Correction : décaler la vague tant qu'un portique est dans la voie du joueur.
 
 ## La répétition
 
-Chaque niveau n'a que 10 tronçons différents (`src/world/track.js:12`) pour 37 à 83 tronçons parcourus. Le même revient environ tous les 400 m. Les 384 premiers mètres n'utilisent que les 4 plus faciles.
+Chaque niveau n'a que 10 tronçons différents (`src/world/track.js:12`) pour 37 à 83 tronçons parcourus. Le même revient environ tous les 400 m, avec ses obstacles aux mêmes places. Leurs formes, elles, changent à chaque passage sur trois passages.
 
-Proposition : changer les obstacles d'un tronçon à chaque passage. Augmenter le nombre de tronçons alourdirait la mémoire du téléphone.
-
-Mesures sur 12 parties complètes par niveau (`node tools/audit-repetition.mjs 12`). « En vue » compte les obstacles des 100 m devant la coursière, et donne la part du plus fréquent. « Même geste » : sauter, glisser ou changer de voie.
+Mesures sur 12 parties complètes par niveau (`node tools/audit-repetition.mjs 12`), après ce changement. « En vue » compte les obstacles des 100 m devant la coursière, et donne la part du plus fréquent. « Même geste » : sauter, glisser ou changer de voie.
 
 | Niveau | Obstacles / 100 m | Suivant : même objet | Suivant : même geste | Plus longue série du même geste | En vue : même objet | En vue : même geste |
 |---|---|---|---|---|---|---|
-| The Vault | 3,6 | 100 % | 100 % | 111 | 100 % | 100 % |
-| The Greenhouse | 7,5 | 73 % | 74 % | 24 | 86 % | 86 % |
-| The Shore | 3,8 | 15 % | 50 % | 15 | 38 % | 66 % |
-| The Market | 2,5 | 15 % | 44 % | 10 | 43 % | 65 % |
-| The Bottling Plant | 3,0 | 14 % | 43 % | 8 | 43 % | 64 % |
-| The Heights | 2,8 | 14 % | 39 % | 9 | 42 % | 63 % |
-| The Arcade | 4,0 | 28 % | 44 % | 12 | 50 % | 62 % |
-| The Split | 3,2 | 21 % | 38 % | 7 | 46 % | 61 % |
-| The Ring | 4,5 | 15 % | 44 % | 8 | 37 % | 60 % |
-| The Sugar Flats | 4,3 | 14 % | 44 % | 9 | 35 % | 59 % |
-| The Heartline | 4,4 | 15 % | 43 % | 10 | 37 % | 59 % |
-| The Core | 3,8 | 19 % | 43 % | 7 | 39 % | 56 % |
-| The Storm | 8,6 | 3 % | 12 % | 2 | 30 % | 42 % |
-| The Docks | 0,9 | 17 % | 38 % | 12 | 25 % | 35 % |
-| The Stack | 6,3 | 0 % | 12 % | 2 | 21 % | 33 % |
+| The Greenhouse | 7,5 | 65 % | 74 % | 24 | 59 % | 86 % |
+| The Arcade | 4,0 | 28 % | 44 % | 12 | 51 % | 62 % |
+| The Vault | 3,6 | 19 % | 100 % | 111 | 48 % | 100 % |
+| The Split | 3,2 | 14 % | 38 % | 7 | 43 % | 61 % |
+| The Core | 3,4 | 16 % | 39 % | 9 | 40 % | 57 % |
+| The Heights | 2,8 | 9 % | 39 % | 9 | 39 % | 63 % |
+| The Bottling Plant | 3,0 | 10 % | 43 % | 8 | 39 % | 64 % |
+| The Market | 2,7 | 8 % | 38 % | 7 | 38 % | 62 % |
+| The Shore | 3,8 | 8 % | 50 % | 15 | 37 % | 66 % |
+| The Ring | 4,5 | 7 % | 44 % | 8 | 36 % | 60 % |
+| The Sugar Flats | 4,3 | 6 % | 44 % | 9 | 34 % | 59 % |
+| The Heartline | 4,4 | 5 % | 43 % | 10 | 34 % | 59 % |
+| The Storm | 8,6 | 5 % | 12 % | 2 | 29 % | 42 % |
+| The Docks | 0,9 | 8 % | 38 % | 12 | 24 % | 35 % |
+| The Stack | 6,3 | 5 % | 12 % | 2 | 23 % | 33 % |
 
-- **The Vault** n'a qu'un seul obstacle, le panneau. **The Greenhouse** a 84 % de haies.
-- **Partout.** La forme d'un obstacle dépend de sa place dans le tronçon (`src/world/obstacles.js`), donc un tronçon qui revient remontre exactement les mêmes objets. Le cadre jaune, cyan ou rouge est aussi le même pour tous les objets d'un même geste.
-- **The Market** est dans la moyenne pour ses obstacles. Le bord de route, lui, répète le même distributeur environ 8 fois tous les 100 m, plus 4 géants derrière, et c'est aussi un des obstacles à contourner. Proposition : réserver le distributeur à la route et varier les façades.
-- **The Heights.** La barre à cinq ballons (15 % des obstacles) ne ressemble à rien de connu à 14 m. Proposition : la remplacer par un objet reconnaissable. Le siphon a son bec caché par la croix rouge.
+- **Ce qui a baissé.** Deux obstacles identiques à la suite : de 100 à 19 % dans The Vault, de 15 à 8 % dans The Market.
+- **Ce qui n'a pas bougé.** La part du même geste dépend de la place des obstacles, qui n'a pas changé. The Vault reste à 100 % et The Greenhouse à 86 %.
+- **The Market.** Le distributeur a quitté le bord de route, remplacé par cinq façades.
+- **The Heights.** Une cabine de téléphérique remplace la barre à cinq ballons.
 
 ## Textes restés à l'ancienne version
 
@@ -117,4 +115,6 @@ Mesures sur 12 parties complètes par niveau (`node tools/audit-repetition.mjs 1
 1. Les cinq bugs.
 2. The Stack, The Split, The Docks, The Heights et The Vault, les plus vides.
 3. The Market et The Bottling Plant, pour une difficulté qui monte régulièrement.
-4. La répétition, puis The Greenhouse, The Heartline, The Sugar Flats et les textes.
+4. The Greenhouse, The Heartline, The Sugar Flats et les textes.
+
+Les mécanismes à ajouter sont proposés dans `docs/mecanismes.md`.
