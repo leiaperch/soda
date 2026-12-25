@@ -609,7 +609,7 @@ export const ZONES = [
       powers: ['double', 'fizz', 'syrup'],
       obstacleKit: {
         barrier: ['sweethearts', 'cassette', 'joypad'],
-        gate: ['arrow', 'clamshell', 'shades'],
+        gate: ['loveletter', 'clamshell', 'shades'],
         block: ['flask', 'flipphone', 'player'],
       },
       // The arches ARE the corner. A bend drawn only in the road surface is

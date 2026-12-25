@@ -1,5 +1,8 @@
+import * as THREE from 'three';
 import { LANE_X, ROAD_HALF } from '../layout.js';
 import { shade, WHITE, LAKE_Y, lake, ribbon, pipeline, tube, ball, foamRaft, crownCap, heart } from './vessels.js';
+
+const RED = new THREE.Color('#f5133f'), PINK = new THREE.Color('#ff2e9a');
 
 /** HEARTLINE. Rose lemonade; its container is a heart-shaped flask. */
 
@@ -52,23 +55,9 @@ export const heartline = {
     }
   },
   barriers: {
-    /** Foil hearts in a row. Jump them. */
+    /** Three red hearts in a row. Jump them. */
     sweethearts(b, pal, x, z, s) {
-      const F = pal.facades;
-      for (const [i, dx] of [-0.76, 0, 0.76].entries()) heart(b, 'chrome', x + dx, 0.02, z, s.h * 0.94, 0.62, [F[0], F[4], F[2]][i], { nu: 30, nv: 9 });
-      b.puff('gloss', x, 0.1, z, s.w, 0.22, 0.8, F[0], { square: 0.5 });
-    },
-  },
-  gates: {
-    /** An arrow shot across the lane. */
-    arrow(b, pal, x, z, s) {
-      const F = pal.facades, y = s.base + 0.62, w = s.w * 0.52;
-      tube(b, Array.from({ length: 13 }, (_, i) => [x - w + (2 * w * i) / 12, y, z]), 0.17, 10, F[1], { joints: 4, core: 'emissive' });
-      for (const side of [-0.42, 0.42]) heart(b, 'chrome', x + side, s.base + 0.05, z, 1.3, 0.8, side < 0 ? F[0] : F[2], { nu: 30, nv: 9 });
-      b.lathe('gloss', x + w - 0.1, y, z, [[0.44, 0], [0.4, 0.06], [0, 0.62]], 16, F[5], { axis: 'x' });
-      for (const i of [0, 1, 2]) for (const k of [-1, 1]) {
-        b.puff('gloss', x - w + 0.1 + i * 0.2, y + k * 0.28, z, 0.18, 0.5, 0.14, F[i % 2 ? 4 : 0], { square: 0.8, nu: 10, nv: 6 });
-      }
+      for (const [i, dx] of [-0.76, 0, 0.76].entries()) heart(b, 'gloss', x + dx, 0.04, z, s.h * 0.92, 0.6, i % 2 ? PINK : RED, { nu: 30, nv: 9 });
     },
   },
   blocks: {

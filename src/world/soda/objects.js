@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { can, shade, WHITE } from './vessels.js';
+import { can, heart, shade, WHITE } from './vessels.js';
 
 /**
  * Everyday objects at road size, one per zone and per verb. Each has to be named
@@ -250,6 +250,16 @@ export const RAISED = {
     daisy(b, x - 0.16, y, z + 0.14, 0.27, WHITE);
     cut(b, 'gloss', x - 0.86, y + 0.28, z, [[-0.2, 0], [0.2, 0], [-0.06, 0.24], [-0.24, 0.34]], 0.08, PINK, { bevel: 0.02 });
     straps(b, x, y - 0.42, z + 0.14, 0.78, s.base + s.h);
+  },
+  /** A love letter on two lines, sealed with a heart. */
+  loveletter(b, pal, x, z, s) {
+    const w = 2.3, h = 1.3, y = s.base + 0.72, f = z + 0.12;
+    b.box('gloss', x, y - h / 2, z, w, h, 0.2, WHITE);
+    b.tri('gloss', [x - w / 2, y + h / 2, f], [x, y - 0.1, f + 0.05], [x + w / 2, y + h / 2, f], hex('#ffb3d4'));
+    b.hose('gloss', [[x - w / 2 + 0.03, y + h / 2 - 0.03, f + 0.02], [x, y - 0.1, f + 0.07], [x + w / 2 - 0.03, y + h / 2 - 0.03, f + 0.02]], 0.035, 6, PINK);
+    for (const side of [-1, 1]) b.hose('gloss', [[x + side * (w / 2 - 0.04), y - h / 2 + 0.04, f], [x + side * 0.3, y - 0.02, f]], 0.025, 5, PINK);
+    heart(b, 'gloss', x, y - 0.42, f + 0.1, 0.66, 0.3, RED, { nu: 26, nv: 7 });
+    straps(b, x, y + h / 2 - 0.05, z, 0.86, s.base + s.h);
   },
   /** Traffic lights hung sideways. */
   trafficlight(b, pal, x, z, s) {
