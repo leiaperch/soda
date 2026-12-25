@@ -21,7 +21,7 @@
 
 ## Ce que disent les joueurs simulés
 
-Six parties par niveau. « Sans jouer » ne touche à rien, « humain » rate une décision sur huit. La colonne « avant » date d'avant les corrections de bugs.
+Six parties par niveau. « Sans jouer » ne touche à rien, « humain » rate une décision sur huit. La colonne « avant » date d'avant les corrections de bugs ; elle vient d'une autre série que l'audit (6 parties contre 8), d'où de petits écarts.
 
 | Niveau | Sans jouer, avant | Sans jouer, maintenant | Humain, avant | Humain, maintenant |
 |---|---|---|---|---|

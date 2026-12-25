@@ -8,7 +8,7 @@ Mise à jour du 25 décembre au soir : les cinq bugs sont corrigés et les nivea
 
 Les pourcentages viennent de 8 parties par case : un écart d'une partie vaut 12 points. Ces robots mesurent les chocs, le rythme et les morts. Ils ne disent pas si un niveau est amusant, et le joueur moyen est un réglage, pas une moyenne de vrais joueurs.
 
-Aucune des corrections proposées ici n'est appliquée. Seuls l'aspect et la variété des obstacles, le personnage et le rendu de la vitesse ont changé.
+Au moment des mesures, aucune des corrections proposées ici n'était appliquée. Seuls l'aspect et la variété des obstacles, le personnage et le rendu de la vitesse ont changé.
 
 ## Vue d'ensemble
 
