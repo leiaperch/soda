@@ -23,7 +23,7 @@ for (const zone of ZONES.filter((z) => z.props.decor)) {
   for (let seed = 1; seed <= SEEDS; seed++) {
     const rng = makeRng(seed * 7919);
     const pattern = pickPattern(rng, seed % 3, zone.props.flight, zone.props.storm);
-    const { group, dressings } = buildChunk(rng, pattern, materials, zone);
+    const { group, dressings } = buildChunk(rng, pattern, materials, zone, { rank: seed, forks: seed % 2 === 0 });
     // On screen: the road and one set of obstacles, counted with its heaviest.
     const size = (g) => g.children.reduce((sum, c) => sum + (c.isMesh ? c.geometry.attributes.position.count / 3 : 0), 0);
     const n = size(group) + Math.max(...dressings.map(size));

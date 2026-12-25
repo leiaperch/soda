@@ -23,7 +23,7 @@ console.warn = () => {};
 const { Game } = await import('../src/game/game.js');
 const { ZONES } = await import('../src/world/zones.js');
 const { headY } = await import('../src/world/track.js');
-const { ALT_Y, FLOOR_Y } = await import('../src/world/layout.js');
+const { ALT_Y, FLOOR_Y, LANE_X, bendShape } = await import('../src/world/layout.js');
 
 const SEEDS = Number(process.argv[2]) || 6;
 const ONLY = process.argv[3]?.split(',');
@@ -32,9 +32,12 @@ const silent = new Proxy({}, { get: () => () => {} });
 const materials = new Proxy({ setStudio() {} }, { get: (c, k) => (c[k] ??= new THREE.MeshBasicMaterial()) });
 const makeRnd = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
+const airTime = (p) => (2 * p.physics.jump) / Math.abs(p.physics.gravity);
+
 /** What each lane holds ahead, nearest first: `need` is the verb it asks for. */
 function threats(g, bot) {
   const p = g.player, lanes = [[], [], []];
+  const { curve = 0, curveRate = 1, drift = 0 } = g.zone.props;
   const push = (lane, dist, need, src, len = 1) => { if (dist > -len - 0.6) lanes[lane].push({ dist, need, src, len }); };
   for (const o of g.track.nearObstacles(p.z, 60)) {
     if (o.hit) continue;
@@ -44,13 +47,32 @@ function threats(g, bot) {
     if (o.type === 'bumper') push(lane, dist, bot.mech ? 'seek' : 'avoid', o);
     else if (o.type === 'hedge') continue;
     else if (o.type === 'drift') push(lane, dist, 'ground', o);
-    else push(lane, dist, { barrier: 'jump', gate: 'slide' }[o.type] || 'avoid', o, o.spec.d);
+    else {
+      const need = { barrier: 'jump', gate: 'slide' }[o.type] || 'avoid';
+      const bank = curve ? -bendShape(o.z, curveRate) * drift : 0;
+      for (let l = 0; l < 3; l++) {
+        if (l === lane || (bank && Math.abs(LANE_X[l] + bank - o.x) < o.spec.w / 2 + 0.55)) push(l, dist, need, o, o.spec.d);
+      }
+    }
   }
   for (const f of g.track.nearFeatures(p.z, 60)) {
     const z = f.z ?? f.startZ, dist = p.z - z;
     if (f.done && f.kind !== 'rail') continue;
-    if (f.kind === 'gap') for (let l = 0; l < 3; l++) push(l, dist, 'gap', f);
-    if (f.kind === 'hole') push(f.lane, dist, 'avoid', f, f.startZ - f.endZ);
+    if (f.kind === 'gap' && !f.rafts) for (let l = 0; l < 3; l++) push(l, dist, 'gap', f);
+    if (f.kind === 'gap' && f.rafts) {
+      const width = f.startZ - f.endZ, clears = airTime(p) * g.speed > width + 1.5;
+      for (let l = 0; l < 3; l++) {
+        if (f.rafts.includes(l) || clears) push(l, dist, 'gap', f);
+        else push(l, dist, 'avoid', f, width);
+      }
+    }
+    if (f.kind === 'hole') {
+      const gust = g.track.nearFeatures(p.z, 60).find((w) => w.kind === 'gust' && !w.done && w.z > f.startZ && w.z < p.z);
+      for (let l = 0; l < 3; l++) {
+        const lands = gust ? Math.max(0, Math.min(2, l + gust.dir)) : l;
+        if (lands === f.lane) push(l, dist, 'avoid', f, f.startZ - f.endZ);
+      }
+    }
     if (f.kind === 'rail') push(f.lane, dist, bot.mech && dist > 0 ? 'rail' : 'avoid', f, f.startZ - f.endZ);
     if (f.kind === 'press') push(f.lane, dist, 'press', f);
     if (f.kind === 'spring') for (let l = 0; l < 3; l++) if (l !== f.lane) push(l, dist, 'avoid', f);
@@ -62,9 +84,14 @@ function threats(g, bot) {
 function grid(g, bot) {
   const p = g.player, seen = Math.max(18, g.speed * 1.3);
   if (p.floors) {
-    const row = g.track.nearObstacles(p.z, seen).filter((o) => o.z < p.z && Math.abs(o.lift - FLOOR_Y[p.level]) < 1);
-    if (!row.length) return null;
-    return p.level === 0 ? 'jump' : p.level === 2 ? 'slide' : 'jump';
+    const walls = g.track.nearObstacles(p.z, seen).filter((o) => o.z < p.z).map((o) => [o.lift, p.z - o.z]);
+    const wet = g.track.nearFeatures(p.z, seen + 14)
+      .filter((f) => f.kind === 'flood' && f.endZ < p.z && p.z - f.startZ < seen).map((f) => [FLOOR_Y[f.floor], p.z - f.startZ]);
+    const soonest = (level) => Math.min(99, ...[...walls, ...wet].filter(([y]) => Math.abs(y - FLOOR_Y[level]) < 1).map(([, d]) => d));
+    if (soonest(p.level) === 99) return null;
+    const open = [0, 1, 2].filter((l) => Math.abs(l - p.level) === 1).sort((a, b) => soonest(b) - soonest(a))[0];
+    if (soonest(open) <= soonest(p.level)) return null;
+    return open > p.level ? 'jump' : 'slide';
   }
   const shut = (lane, alt) => g.track.nearObstacles(p.z, seen).some((o) => o.z < p.z
     && Math.abs(o.x - (lane - 1) * 2.6) < 1 && Math.abs(o.spec.base + 0.1 - ALT_Y[alt]) < 0.5);
@@ -82,6 +109,7 @@ function grid(g, bot) {
 
 function decide(g, bot) {
   const p = g.player, v = g.speed;
+  if (bot.mech && g.can.full && g.track.nearObstacles(p.z, v).some((o) => o.z < p.z - 8)) return 'pop';
   if (p.flying || p.floors) return grid(g, bot);
   const lanes = threats(g, bot), sight = v * 1.25;
   const cost = (lane) => {
@@ -104,7 +132,7 @@ function decide(g, bot) {
   if (next.need === 'slide' && p.airborne && t < 0.4 && p.vy < 4) return 'slide';
   if (p.airborne) return null;
   if (next.need === 'jump' && t < 0.24) return 'jump';
-  if (next.need === 'gap' && t < 0.13) return 'jump';
+  if (next.need === 'gap' && t < 0.2) return 'jump';
   if (next.need === 'rail' && t < 0.3) return 'jump';
   if ((next.need === 'slide' || next.need === 'press') && t < 0.22 && p.sliding < 0.1) return 'slide';
   return null;
@@ -122,7 +150,7 @@ function play(zone, seed, key) {
   const g = new Game({ scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(), materials, applyZone() {} }, silent, seed);
   g._camera = (dt) => g._curve(dt);
   const rnd = makeRnd(seed * 977 + 13);
-  const r = { hits: 0, falls: 0, acts: 0, low: 100, quiet: 0, causes: {}, relayLow: [], log: [] };
+  const r = { pops: 0, drafts: 0, wet: 0, hits: 0, falls: 0, acts: 0, low: 100, quiet: 0, causes: {}, relayLow: [], log: [] };
   const note = (c) => { r.causes[c] = (r.causes[c] || 0) + 1; };
   const hit = g._hit.bind(g), fall = g._fall.bind(g), glance = g._glance.bind(g);
   g._hit = () => {
@@ -137,6 +165,9 @@ function play(zone, seed, key) {
   };
   g._fall = (l) => { r.falls++; note(l); fall(l); };
   g._glance = (o) => { note('divider'); glance(o); };
+  const open = g._openCan.bind(g), slip = g._slipstream.bind(g);
+  g._openCan = () => { r.pops++; open(); };
+  g._slipstream = () => { r.drafts++; slip(); };
   g.start(zone);
   let wait = 0, last = 0, relays = 0, blind = 0;
   for (let i = 0; i < 60 * 240 && g.state === 'running'; i++) {
@@ -177,6 +208,7 @@ for (const zone of ZONES.filter((z) => !ONLY || ONLY.includes(z.id))) {
     `${pct(f('basic', (r) => +r.done))} ${perKm('basic')}`,
     `${pct(f('full', (r) => +r.done))} ${perKm('full')} ${mean(res.full.flatMap((r) => r.relayLow)).toFixed(0).padStart(4)}`,
     `${pct(f('human', (r) => +r.done))} ${pct(f('human', (r) => r.part))} ${perKm('human')} ${f('human', (r) => r.acts / r.time * 60).toFixed(0).padStart(4)} ${f('human', (r) => r.quiet).toFixed(1).padStart(5)} ${f('human', (r) => r.time).toFixed(0).padStart(4)}s`,
+    `cans ${f('human', (r) => r.pops).toFixed(1)} aspi ${f('human', (r) => r.drafts).toFixed(1)}`,
     `enchaines ${pct(mean(chained.map(Number)))}`,
     JSON.stringify(causes),
   ].join(' | '));
