@@ -52,7 +52,11 @@ export const ZONES = [
     props: {
       decor: 'ring', soda: true,
       powers: [],
-      obstacleKit: { barrier: 'floats', gate: 'noodles', block: 'stack' },
+      obstacleKit: {
+        barrier: ['floats', 'joypad', 'discs'],
+        gate: ['noodles', 'shades', 'clamshell'],
+        block: ['stack', 'flipphone', 'player'],
+      },
       archTint: ['#ff2f96', '#22d0ff', '#7a5cff'],
       curve: 0.00030,
       feature: null,
@@ -93,7 +97,11 @@ export const ZONES = [
       // Open sea: no kerb, no deck, no rail, no lamps. Everything that made it
       // read as "a road with water on it" is simply not emitted.
       powers: ['magnet'],
-      obstacleKit: { barrier: 'wheel', gate: 'bunting', block: 'highball' },
+      obstacleKit: {
+        barrier: ['wheel', 'boombox', 'cassette'],
+        gate: ['bunting', 'shades', 'array'],
+        block: ['highball', 'subwoofer', 'player'],
+      },
       archTint: ['#3fe0ff'],
       // The swell is no longer a chunk feature: it moves, so it lives on the
       // track rather than in the geometry. `feature: null` leaves the chunks
@@ -143,7 +151,11 @@ export const ZONES = [
       // Its own landforms, not the Shore's. A sea boulder, a fishing net and a
       // half-sunk hull standing in a desert was the loudest possible sign that
       // this zone was the previous one repainted.
-      obstacleKit: { barrier: 'cubes', gate: 'rock', block: 'jar' },
+      obstacleKit: {
+        barrier: ['cubes', 'discs', 'cassette'],
+        gate: ['rock', 'marquee', 'shades'],
+        block: ['jar', 'monitors', 'flipphone'],
+      },
       archTint: ['#22e0d0', '#ff6a1e'],
       curve: 0.00046,
       feature: null,
@@ -182,7 +194,11 @@ export const ZONES = [
     props: {
       decor: 'market', soda: true,
       powers: ['magnet', 'double', 'fizz'],
-      obstacleKit: { barrier: 'spill', gate: 'neon', block: 'machine' },
+      obstacleKit: {
+        barrier: ['spill', 'cassette', 'joypad'],
+        gate: ['neon', 'marquee', 'clamshell'],
+        block: ['machine', 'flipphone', 'subwoofer'],
+      },
       archTint: ['#ff1f7a', '#ff9a1e', '#22e0ff'],
       feature: 'rail',
     },
@@ -224,7 +240,11 @@ export const ZONES = [
     props: {
       decor: 'greenhouse', soda: true,
       powers: ['fizz', 'double', 'syrup'],
-      obstacleKit: { barrier: 'cucumber', gate: 'garland', block: 'jug' },
+      obstacleKit: {
+        barrier: ['cucumber', 'joypad', 'boombox'],
+        gate: ['garland', 'array', 'clamshell'],
+        block: ['jug', 'player', 'monitors'],
+      },
       // A glass vault over the track and beds spilling onto the kerb: the
       // silhouette has to change, not just the colour.
       archTint: ['#9cf01e', '#14d0a8', '#ff5fb0'],
@@ -270,7 +290,11 @@ export const ZONES = [
       decor: 'docks', soda: true,
       // A catwalk in vacuum with holes in it. No kerb, no deck, no ground.
       powers: ['magnet', 'fizz', 'syrup'],
-      obstacleKit: { barrier: 'rolled', gate: 'taps', block: 'keg' },
+      obstacleKit: {
+        barrier: ['rolled', 'boombox', 'discs'],
+        gate: ['taps', 'array', 'marquee'],
+        block: ['keg', 'subwoofer', 'monitors'],
+      },
       archTint: ['#7fd0ff', '#ffb02e'],
       feature: 'gap',
     },
@@ -319,7 +343,11 @@ export const ZONES = [
       // the game was furnished by the tutorial. Its blocks become bumpers, so
       // `crane` is only ever seen where a bumper would be wrong.
       powers: ['double', 'fizz', 'static'],
-      obstacleKit: { barrier: 'tokens', gate: 'controls', block: 'slush' },
+      obstacleKit: {
+        barrier: ['tokens', 'joypad', 'cassette'],
+        gate: ['controls', 'marquee', 'clamshell'],
+        block: ['slush', 'flipphone', 'player'],
+      },
       archTint: ['#ff1fd0', '#00e5ff', '#c8ff1e'],
       feature: null,
     },
@@ -367,7 +395,11 @@ export const ZONES = [
       // game on this palette, and a white gate against a white sky needs
       // diagonals to survive at all.
       powers: ['magnet', 'syrup', 'cream'],
-      obstacleKit: { barrier: 'balloons', gate: 'foil', block: 'siphon' },
+      obstacleKit: {
+        barrier: ['balloons', 'discs', 'boombox'],
+        gate: ['foil', 'shades', 'array'],
+        block: ['siphon', 'player', 'monitors'],
+      },
       archTint: ['#ff3f9e', '#14d8dc'],
       feature: 'hole',
     },
@@ -466,7 +498,11 @@ export const ZONES = [
       
       drain: 1.3,
       powers: ['fizz', 'syrup', 'cream'],
-      obstacleKit: { barrier: 'sixpack', gate: 'fillpipe', block: 'bottle' },
+      obstacleKit: {
+        barrier: ['sixpack', 'boombox', 'joypad'],
+        gate: ['fillpipe', 'marquee', 'shades'],
+        block: ['bottle', 'monitors', 'subwoofer'],
+      },
       archTint: ['#ff1f7a', '#14d8c0'],
       feature: 'press',
     },
@@ -510,7 +546,11 @@ export const ZONES = [
       decor: 'storm', soda: true,
       storm: true,
       powers: ['magnet', 'static', 'cream'],
-      obstacleKit: { barrier: 'ice', gate: 'spoon', block: 'shaker' },
+      obstacleKit: {
+        barrier: ['ice', 'discs', 'cassette'],
+        gate: ['spoon', 'array', 'clamshell'],
+        block: ['shaker', 'subwoofer', 'flipphone'],
+      },
       // Sparse on purpose. At one gantry every 12 m the mint emissive stacked
       // into a solid wall of light the moment she was airborne and looking
       // along the road, which is exactly when she needs to read a drift.
@@ -567,7 +607,11 @@ export const ZONES = [
       // it. `slab` in particular is built from pal.road at 2.4x and clips to
       // white on a road this light.
       powers: ['double', 'fizz', 'syrup'],
-      obstacleKit: { barrier: 'sweethearts', gate: 'arrow', block: 'flask' },
+      obstacleKit: {
+        barrier: ['sweethearts', 'cassette', 'joypad'],
+        gate: ['arrow', 'clamshell', 'shades'],
+        block: ['flask', 'flipphone', 'player'],
+      },
       // The arches ARE the corner. A bend drawn only in the road surface is
       // read late, because the road is mostly below the horizon; a line of
       // arches swinging across the screen is visible from the far end of the
@@ -625,7 +669,11 @@ export const ZONES = [
       // because two branches that swap obstacle sets read as two zones spliced
       // together rather than as one road that divided.
       powers: ['magnet', 'cream', 'static'],
-      obstacleKit: { barrier: 'fallen', gate: 'twist', block: 'icepop' },
+      obstacleKit: {
+        barrier: ['fallen', 'discs', 'boombox'],
+        gate: ['twist', 'marquee', 'array'],
+        block: ['icepop', 'monitors', 'player'],
+      },
       // The two tints are the branches' own colours, and forkGates() reads
       // them straight out of this list: the gate over each branch is lit in
       // the colour that branch's road then keeps.
@@ -717,7 +765,11 @@ export const ZONES = [
       // the transformer a stack of fins. All three were chosen to survive being
       // seen from another floor, which here is most of the time.
       powers: ['syrup', 'cream', 'magnet'],
-      obstacleKit: { barrier: 'tubes', gate: 'shelf', block: 'crate' },
+      obstacleKit: {
+        barrier: ['tubes', 'boombox', 'cassette'],
+        gate: ['shelf', 'clamshell', 'marquee'],
+        block: ['crate', 'player', 'monitors'],
+      },
       // No arches: they would land inside the road above.
       archTint: ['#9dff2e', '#f0ffd0'],
       feature: null,

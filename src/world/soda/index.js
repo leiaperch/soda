@@ -11,6 +11,7 @@ import { storm } from './storm.js';
 import { heartline } from './heartline.js';
 import { split } from './split.js';
 import { stack } from './stack.js';
+import { GADGETS } from './gadgets.js';
 import { buildPlant, PLANT_BARRIERS, PLANT_BLOCKS, PLANT_GATES } from '../plant.js';
 
 /**
@@ -22,9 +23,9 @@ export const DECOR = {
   plant: { build: buildPlant, barriers: PLANT_BARRIERS, gates: PLANT_GATES, blocks: PLANT_BLOCKS },
 };
 
-const merge = (part) => Object.assign({}, ...Object.values(DECOR).map((d) => d[part] || {}));
+const merge = (part) => Object.assign({}, GADGETS[part], ...Object.values(DECOR).map((d) => d[part] || {}));
 
-/** Obstacle forms by name. A name belongs to one zone only. */
+/** Obstacle forms by name: the zones' own, and the gadgets they share. */
 export const BARRIERS = merge('barriers');
 export const GATES = merge('gates');
 export const BLOCKS = merge('blocks');

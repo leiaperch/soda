@@ -70,7 +70,7 @@ function extent(entry) {
   const b = new Builder({ outward: true });
   const spec = entry.spec || OBSTACLE[entry.t];
   const kit = {};
-  if (entry.t === 'barrier' || entry.t === 'gate' || entry.t === 'block') kit[entry.t] = entry.f;
+  if (entry.t === 'barrier' || entry.t === 'gate' || entry.t === 'block') kit[entry.t] = [entry.f];
   buildObstacle(b, PAL, { t: entry.t, z: 0, spec }, 0, kit);
 
   // Per TRIANGLE, not per vertex. A box wide enough to span the corridor has
