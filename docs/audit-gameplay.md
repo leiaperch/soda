@@ -83,6 +83,31 @@ Chaque niveau n'a que 10 tronçons différents (`src/world/track.js:12`) pour 37
 
 Proposition : changer les obstacles d'un tronçon à chaque passage. Augmenter le nombre de tronçons alourdirait la mémoire du téléphone.
 
+Mesures sur 12 parties complètes par niveau (`node tools/audit-repetition.mjs 12`). « En vue » compte les obstacles des 100 m devant la coursière, et donne la part du plus fréquent. « Même geste » : sauter, glisser ou changer de voie.
+
+| Niveau | Obstacles / 100 m | Suivant : même objet | Suivant : même geste | Plus longue série du même geste | En vue : même objet | En vue : même geste |
+|---|---|---|---|---|---|---|
+| The Vault | 3,6 | 100 % | 100 % | 111 | 100 % | 100 % |
+| The Greenhouse | 7,5 | 73 % | 74 % | 24 | 86 % | 86 % |
+| The Shore | 3,8 | 15 % | 50 % | 15 | 38 % | 66 % |
+| The Market | 2,5 | 15 % | 44 % | 10 | 43 % | 65 % |
+| The Bottling Plant | 3,0 | 14 % | 43 % | 8 | 43 % | 64 % |
+| The Heights | 2,8 | 14 % | 39 % | 9 | 42 % | 63 % |
+| The Arcade | 4,0 | 28 % | 44 % | 12 | 50 % | 62 % |
+| The Split | 3,2 | 21 % | 38 % | 7 | 46 % | 61 % |
+| The Ring | 4,5 | 15 % | 44 % | 8 | 37 % | 60 % |
+| The Sugar Flats | 4,3 | 14 % | 44 % | 9 | 35 % | 59 % |
+| The Heartline | 4,4 | 15 % | 43 % | 10 | 37 % | 59 % |
+| The Core | 3,8 | 19 % | 43 % | 7 | 39 % | 56 % |
+| The Storm | 8,6 | 3 % | 12 % | 2 | 30 % | 42 % |
+| The Docks | 0,9 | 17 % | 38 % | 12 | 25 % | 35 % |
+| The Stack | 6,3 | 0 % | 12 % | 2 | 21 % | 33 % |
+
+- **The Vault** n'a qu'un seul obstacle, le panneau. **The Greenhouse** a 84 % de haies.
+- **Partout.** La forme d'un obstacle dépend de sa place dans le tronçon (`src/world/obstacles.js`), donc un tronçon qui revient remontre exactement les mêmes objets. Le cadre jaune, cyan ou rouge est aussi le même pour tous les objets d'un même geste.
+- **The Market** est dans la moyenne pour ses obstacles. Le bord de route, lui, répète le même distributeur environ 8 fois tous les 100 m, plus 4 géants derrière, et c'est aussi un des obstacles à contourner. Proposition : réserver le distributeur à la route et varier les façades.
+- **The Heights.** La barre à cinq ballons (15 % des obstacles) ne ressemble à rien de connu à 14 m. Proposition : la remplacer par un objet reconnaissable. Le siphon a son bec caché par la croix rouge.
+
 ## Textes restés à l'ancienne version
 
 « PASTEL ORBITAL AVENUE », « PINK SAND, CANDY SUN », « THE SUGAR FLATS », « MINT BELT », « BLOOM PAD » et « SLIDE UNDER THE HAMMER » datent d'avant la refonte. L'écran d'accueil parle aussi de « pastel » et de « bubblegum ».

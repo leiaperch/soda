@@ -41,6 +41,8 @@ Contrôles, à relancer après chaque retouche :
   Stack et The Market sont juste dessous.
 - `node tools/audit-gameplay.mjs [parties] [zones]` : quatre robots jouent chaque
   zone, une ligne de mesures par zone.
+- `node tools/audit-repetition.mjs [parties] [zones]` : part du même objet et du
+  même geste, séries, mécaniques par partie.
 - `node tools/sim-presses.mjs` : sort en erreur si un marteau frappe à distance.
 - Temps d'image : rendre 12 images puis un seul `readPixels`. Un `readPixels`
   par image ajoute environ 20 ms d'attente et donne 28 ms partout.
@@ -49,6 +51,14 @@ Contrôles, à relancer après chaque retouche :
 
 `docs/audit-gameplay.md` classe les 15 niveaux (bugs, trop simples, trop durs) et
 propose un ordre. **Rien n'en est appliqué**, Léïa choisit le lot de départ.
+
+Retours de Léïa du 25 décembre : The Market donne « un mur du même obstacle »,
+un obstacle de The Heights est méconnaissable (elle n'a pas dit lequel, la barre
+à cinq ballons est la candidate), le perso ne s'alignait pas dans The Vault. Ce
+dernier point est corrigé : `FLIGHT_CENTRE` (`world/layout.js`) place anneaux,
+cellules et corps au même niveau. Les deux autres sont mesurés dans l'audit,
+section « La répétition », et attendent son accord. Planches des modèles :
+`shots/modeles-1.png` à `modeles-5.png`. `SODA-test.apk` contient la correction.
 
 ## Où en est le jeu
 
