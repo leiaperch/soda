@@ -13,6 +13,9 @@ import {
 /** A pad that no longer launches. */
 const WILT = WHITE.clone().set('#8d8f9c');
 const SIGN = WHITE.clone().set('#1b1430');
+/** The flood's own drink: no road, sign or cell uses these two. */
+const COLA = WHITE.clone().set('#7a1fd0');
+const COLA_LIT = WHITE.clone().set('#a04bff');
 
 /** A flat arrow on the road, pointing the way she runs. `z` is world z. */
 export function chevron(b, x, y, z, w, color, dir = 1) {
@@ -214,19 +217,34 @@ export function crate(b, pal, len) {
   }
 }
 
-/** Soda standing on a road, with the two streams that fill it. */
+/** Soda standing on a road: a foaming front, a rolling top, two streams filling it. */
 export function floodWater(b, pal, len) {
-  const w = ROAD_HALF * 2 - 0.5;
-  b.box('gel', 0, 0, -len / 2, w, 1.0, len, pal.accentGlow);
-  b.box('emissive', 0, 0.96, -0.1, w, 0.08, 0.2, FOAM);
-  for (let i = 0; i < 16; i++) {
-    const x = Math.sin(i * 2.4) * (w / 2 - 0.6), z = -((i + 0.5) / 16) * len, s = 0.35 + (i % 3) * 0.2;
-    b.puff('bubble', x, 1.0, z, s, s * 0.7, s, WHITE, { square: 1, nu: 8, nv: 5 });
+  const w = ROAD_HALF * 2 - 0.3, rows = 9, cols = 8;
+  const top = (i, j) => {
+    const x = (j / cols - 0.5) * w, z = -(i / rows) * len;
+    return [x, 1.0 + Math.sin(i * 1.7 + j * 0.9) * 0.16, z];
+  };
+  for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) {
+    b.quad('gloss', top(i, j), top(i, j + 1), top(i + 1, j + 1), top(i + 1, j), COLA);
+  }
+  for (let j = 0; j < cols; j++) {
+    const [x0, y0] = top(0, j), [x1, y1] = top(0, j + 1);
+    b.quad('gloss', [x0, 0, 0.25], [x1, 0, 0.25], [x1, y1, 0], [x0, y0, 0], COLA);
+  }
+  // Two rows of froth on the front edge: the line she must not cross.
+  for (let i = 0; i < 15; i++) {
+    const x = (i / 14 - 0.5) * w, s = 0.62 + (i % 3) * 0.16;
+    b.puff('gloss', x, 0.98 + (i % 2) * 0.14, 0.05, s, s * 0.8, s, FOAM, { square: 1, nu: 8, nv: 6 });
+    b.puff('gloss', x + 0.2, 0.12, 0.4, s * 0.8, s * 0.55, s * 0.8, FOAM, { square: 1, nu: 8, nv: 5 });
+  }
+  for (let i = 0; i < 14; i++) {
+    const x = Math.sin(i * 2.4) * (w / 2 - 0.6), z = -1 - (i / 14) * (len - 2), s = 0.3 + (i % 3) * 0.2;
+    b.puff('gloss', x, 1.06, z, s * 1.5, s * 0.5, s, FOAM, { square: 1, nu: 8, nv: 5 });
   }
   for (const s of [-1, 1]) {
-    const x = s * (ROAD_HALF - 0.9);
-    b.hose('gel', [[x, 6.4, -1], [x, 3.4, -1], [x * 0.98, 0.9, -1]], 0.42, 8, pal.accentGlow);
-    b.puff('bubble', x, 1.1, -1, 1.7, 0.8, 1.7, FOAM, { square: 0.9, nu: 10, nv: 6 });
+    const x = s * (ROAD_HALF - 0.7);
+    b.hose('gloss', [[x, 6.8, -1.4], [x, 3.4, -1.4], [x * 0.96, 0.9, -1.4]], 0.5, 10, COLA_LIT);
+    b.puff('gloss', x, 1.1, -1.4, 2.1, 1.1, 2.1, FOAM, { square: 0.9, nu: 10, nv: 6 });
   }
 }
 
@@ -234,20 +252,24 @@ export function floodWater(b, pal, len) {
 export function windsock(b, pal, z, dir, half) {
   for (const s of [-1, 1]) {
     const x = s * (half + 0.55);
-    b.hose('chrome', [[x, 0, z], [x, 4.3, z]], 0.07, 8, WHITE);
+    b.hose('chrome', [[x, 0, z], [x, 5.4, z]], 0.1, 8, WHITE);
     for (let i = 0; i < 5; i++) {
-      const at = (k) => [0.52 - k * 0.055, dir * (0.1 + k * 0.5)];
-      b.lathe('gloss', x, 4.1 - i * 0.035, z, [at(i), at(i + 1)], 14, i % 2 ? WHITE : pal.accentGlow, { axis: 'x' });
+      const at = (k) => [0.85 - k * 0.09, dir * (0.1 + k * 0.72)];
+      b.lathe('gloss', x, 4.9 - i * 0.05, z, [at(i), at(i + 1)], 14, i % 2 ? WHITE : pal.accentGlow, { axis: 'x' });
     }
   }
   for (let i = 0; i < 6; i++) {
     const y = 0.35 + (i % 3) * 0.75, dz = z + 1.6 - i * 0.75, from = -dir * half, reach = 1.5 + (i % 2);
     b.hose('beam', [[from, y, dz], [from + dir * half, y + 0.22, dz], [from + dir * (half + reach), y, dz]], 0.05, 5, pal.accentGlow);
   }
-  for (const x of LANE_X) {
-    const y = 0.05, w = 0.6;
-    b.quad('emissive', [x - dir * w, y, z - w], [x + dir * w, y, z], [x + dir * w * 0.3, y, z], [x - dir * w * 1.4, y, z - w], WHITE);
-    b.quad('emissive', [x - dir * w, y, z + w], [x + dir * w, y, z], [x + dir * w * 0.3, y, z], [x - dir * w * 1.4, y, z + w], WHITE);
+  // The mark on the road starts well before the gust, so it is read in time.
+  for (const dz of [0, 4.2, 8.4]) {
+    const at = z + dz, y = 0.05, w = 0.95;
+    b.box('toon', 0, 0.015, at, half * 2 - 0.4, 0.02, w * 2 + 0.5, SIGN);
+    for (const x of LANE_X) for (const s of [-1, 1]) {
+      const tail = x - dir * w * 0.5, tip = x + dir * w * 0.7, thick = dir * w * 0.62;
+      b.quad('emissive', [tail, y, at + s * w], [tip, y, at], [tip - thick, y, at], [tail - thick, y, at + s * w], WHITE);
+    }
   }
 }
 
@@ -262,7 +284,7 @@ export function currentRibbon(b, pal, stops) {
     }
   }
   pts.push(stops[stops.length - 1]);
-  for (const dy of [-0.55, 0.55]) b.hose('beam', pts.map(([x, y, z]) => [x, y + dy, z]), 0.07, 6, pal.accentGlow);
+  for (const dy of [-0.55, 0.55]) b.hose('emissive', pts.map(([x, y, z]) => [x, y + dy, z]), 0.05, 6, FOAM);
 }
 
 export function forkGates(b, pal, f) {
