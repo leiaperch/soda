@@ -208,7 +208,7 @@ export const ZONES = [
     id: 'greenhouse',
     name: 'THE GREENHOUSE',
     subtitle: 'THE BIODOME WENT FERAL',
-    mechanic: 'Hedges block every lane. Only a bloom pad clears them.',
+    mechanic: 'Hedges block every lane. Only a lit pad clears them, and it keeps changing lane.',
     introduces: 'syrup',
     built: true,
     length: 2100,
@@ -238,6 +238,7 @@ export const ZONES = [
     },
     facades: ['#9cf01e', '#14d0a8', '#ff5fb0', '#1f9a5a', '#e4f2ee', '#e6ff2a'],
     props: {
+      drain: 1.35,
       decor: 'greenhouse', soda: true,
       powers: ['fizz', 'double', 'syrup'],
       obstacleKit: {
@@ -257,7 +258,7 @@ export const ZONES = [
     id: 'docks',
     name: 'THE DOCKS',
     subtitle: 'ZERO-G CARGO YARD',
-    mechanic: 'The catwalk runs out. Float across the gaps.',
+    mechanic: 'The catwalk runs out. Jump the short gaps, ride the crates across the wide ones.',
     built: true,
     length: 2800,
     track: 'audio/emo-hyperpop.mp3',
@@ -358,7 +359,7 @@ export const ZONES = [
     id: 'heights',
     name: 'THE HEIGHTS',
     subtitle: 'ABOVE THE WEATHER',
-    mechanic: 'The deck is missing. Be in a lane that still exists.',
+    mechanic: 'Panels are missing and the gusts move you a lane. Slide to hold yours.',
     introduces: 'cream',
     built: true,
     // Shorter and slower. It was the longest zone in the game bar the finale,
@@ -410,11 +411,11 @@ export const ZONES = [
     id: 'vault',
     name: 'THE VAULT',
     subtitle: 'SEALED TRANSIT TUBE',
-    mechanic: 'You fly. Up and down pick an altitude, not a jump.',
+    mechanic: 'You fly. Follow the hoops: the current speeds you up while you hold its line.',
     built: true,
     length: 2600,
     track: 'audio/neon-tears-in-the-void.mp3',
-    physics: { startSpeed: 22, maxSpeed: 50, speedRamp: 0.3 },
+    physics: { startSpeed: 22, maxSpeed: 45, speedRamp: 0.3 },
     sky: [
       [0.00, '#140a4a'], [0.22, '#2a1a8a'], [0.40, '#5a3af0'],
       [0.50, '#8a6aff'], [0.60, '#2a1a7a'], [1.00, '#140a4a'],
@@ -436,6 +437,7 @@ export const ZONES = [
     },
     facades: ['#4a4af0', '#ff2f9e', '#1fc8ff', '#7a3cf0', '#dde4fa', '#c8ff3a'],
     props: {
+      drain: 1.45,
       decor: 'vault', soda: true,
       // A sealed tube: walls and a ceiling. With no sky and no skyline the
       // only thing left to read is the track, which changes everything.
@@ -561,7 +563,7 @@ export const ZONES = [
     id: 'heartline',
     name: 'THE HEARTLINE',
     subtitle: 'GLITCH HEART, ALL PINK',
-    mechanic: 'The road actually turns, and it throws you wide. Pick your lane before the corner.',
+    mechanic: 'The bends throw you into the next lane. The cells are on the inside.',
     built: true,
     length: 2800,
     track: 'audio/glitch-heart-2000.mp3',
@@ -619,7 +621,7 @@ export const ZONES = [
       // `curveRate` shortens the wavelength from ~1000 m to ~460 m so a run is
       // a sequence of corners rather than one long lean, and `drift` is the
       // part that is not a lie told to the eye — see `_curve()` in game.js.
-      curve: 0.0024, curveRate: 2.2, drift: 0.85,
+      curve: 0.0024, curveRate: 2.2, drift: 1.3,
       feature: null,
     },
   },
@@ -628,7 +630,7 @@ export const ZONES = [
     id: 'split',
     name: 'THE SPLIT',
     subtitle: 'TWO ROADS, NEITHER OF THEM KIND',
-    mechanic: 'The road splits. You commit on one side of the wall, and live with it.',
+    mechanic: 'Left is fast and full of cells. Right is calm and poor. The wall between them is final.',
     built: true,
     length: 3000,
     track: 'audio/glitch-heart-dark.mp3',
@@ -697,12 +699,14 @@ export const ZONES = [
           {
             label: 'RED LINE',
             colors: { edge: '#ff4f8f', accent: '#ff2e7a', accentGlow: '#c8206a' },
-            play: { maxSpeed: 40, drain: 1.4 },
+            play: { maxSpeed: 40, drain: 1.7 },
+            props: { cellRate: 1.5 },
           },
           {
             label: 'COLD LINE',
             colors: { edge: '#3ad0c8', accent: '#2ea8a0', accentGlow: '#1e7e84' },
-            play: { maxSpeed: 30, drain: 0.8 },
+            play: { maxSpeed: 28, drain: 1.1 },
+            props: { cellRate: 0.34 },
           },
         ],
       },
@@ -713,7 +717,7 @@ export const ZONES = [
     id: 'stack',
     name: 'THE STACK',
     subtitle: 'THREE ROADS, ONE OVER THE OTHER',
-    mechanic: 'Three roads stacked. Up and down move you a whole floor, whenever you want.',
+    mechanic: 'Three roads stacked, and one keeps filling with soda. Up and down change road.',
     built: true,
     length: 2600,
     track: 'audio/static.mp3',
@@ -756,6 +760,7 @@ export const ZONES = [
     },
     facades: ['#9cf02e', '#3fd04a', '#ffe83a', '#18b85a', '#f8ffe8', '#ff9a2e'],
     props: {
+      drain: 1.6,
       decor: 'stack', soda: true,
       floors: true,
       // Its own family: dead broadcast hardware. A dish is the only concave

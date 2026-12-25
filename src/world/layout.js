@@ -34,6 +34,14 @@ export const FLIGHT_CENTRE = 0.6;
  * leaves the camera three and a half metres of clear air, and the extra
  * separation is what lets you see through an opening to the floor beyond.
  */
+/**
+ * How hard the road bends at `z`, -1 to 1. Positive swings it towards +x, so
+ * the inside of that bend is the right-hand lane.
+ */
+export function bendShape(z, rate = 1) {
+  return Math.sin(z * 0.0062 * rate) * 0.68 + Math.sin(z * 0.0143 * rate + 1.7) * 0.32;
+}
+
 export const FLOOR_Y = [-7.5, 0, 7.5];
 
 export const ROAD_HALF = 5.6;

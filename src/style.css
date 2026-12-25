@@ -126,6 +126,22 @@ html, body {
   animation: twinkle 0.9s ease-in-out infinite alternate;
 }
 
+/* --- the can: how shaken it is, under the charge --- */
+.can {
+  position: relative;
+  height: 14px;
+  margin: 4px 22% 0 0;
+  overflow: hidden;
+  border-radius: 999px;
+  border: 2px solid #fff;
+  background: #2d1157;
+}
+.can__fill { position: absolute; inset: 0; background: #1f8a72; transform: scaleX(0); transform-origin: left center; }
+.can__label { position: absolute; inset: 0; font-size: 9px; line-height: 10px; letter-spacing: 0.06em; text-align: center; color: #fff; }
+.can--ready { background: #c6ff3d; }
+.can--ready .can__fill { background: #c6ff3d; }
+.can--ready .can__label { color: #1b1430; }
+
 /* --- charge gauge: capsule, bevelled well, iridescent fill, Aqua gloss --- */
 .gauge { display: flex; align-items: center; gap: 9px; width: min(58vw, 340px); }
 

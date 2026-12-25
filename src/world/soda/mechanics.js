@@ -10,6 +10,10 @@ import {
  * from one flavour to the next.
  */
 
+/** A pad that no longer launches. */
+const WILT = WHITE.clone().set('#8d8f9c');
+const SIGN = WHITE.clone().set('#1b1430');
+
 /** A flat arrow on the road, pointing the way she runs. `z` is world z. */
 export function chevron(b, x, y, z, w, color, dir = 1) {
   for (const s of [-1, 1]) {
@@ -51,7 +55,16 @@ export function launchRamp(b, pal, x, z) {
 }
 
 /** The pad that throws her over a hedge: a crown cap, teeth down, under pressure. */
-export function springPad(b, pal, x, z) {
+export function springPad(b, pal, x, z, wilted = false) {
+  if (wilted) {
+    // Same footprint, no light, no bubbles, and the ring has collapsed.
+    hoop(b, x + 0.08, 0.08, z, 1.0, 0.13, WILT, { joints: 12, seg: 6, n: 20 });
+    b.lathe('toon', x, 0.02, z, [[0.88, 0.03], [0.8, 0.12], [0.5, 0.1], [0, 0.05]], 18, shade(WILT, 0.75));
+    for (const [dx, dz, w] of [[0.5, 0.3, 0.42], [-0.45, 0.35, 0.36], [0.05, -0.55, 0.4]]) {
+      b.puff('toon', x + dx, 0.12, z + dz, w, 0.1, w * 0.7, shade(WILT, 0.88), { square: 0.7, nu: 8, nv: 5 });
+    }
+    return;
+  }
   hoop(b, x, 0.16, z, 1.02, 0.2, pal.accentGlow, { joints: 12, seg: 8, n: 24 });
   b.lathe('gloss', x, 0.02, z, [[0.9, 0.04], [0.86, 0.22], [0.66, 0.34], [0.3, 0.4], [0, 0.41]], 22, pal.accent);
   b.lathe('emissive', x, 0.02, z, [[0.42, 0.385], [0.2, 0.42], [0, 0.43]], 16, pal.accentGlow);
@@ -186,6 +199,72 @@ export function upperDeck(b, pal, f) {
 }
 
 /** The two mouths of a fork, one flavour each. */
+/** A crate afloat in a wide gap: its top is the road's level. */
+export function crate(b, pal, len) {
+  const h = 0.9;
+  b.box('gloss', 0, -h, 0, 2.5, h, len, pal.accent);
+  for (const s of [-1, 1]) {
+    b.box('chrome', s * 1.22, -0.18, 0, 0.16, 0.2, len + 0.1, WHITE);
+    b.box('chrome', 0, -0.18, s * (len / 2 - 0.05), 2.5, 0.2, 0.16, WHITE);
+    tube(b, [[s * 1.42, -0.55, -len / 2], [s * 1.42, -0.55, len / 2]], 0.26, 8, pal.accentGlow);
+  }
+  for (let i = -1; i <= 1; i++) {
+    b.box('toon', 0, 0.012, i * len / 3.4, 2.1, 0.03, len / 4.2, shade(pal.accent, 1.25));
+    chevron(b, 0, 0.05, i * len / 3.4, 0.62, WHITE);
+  }
+}
+
+/** Soda standing on a road, with the two streams that fill it. */
+export function floodWater(b, pal, len) {
+  const w = ROAD_HALF * 2 - 0.5;
+  b.box('gel', 0, 0, -len / 2, w, 1.0, len, pal.accentGlow);
+  b.box('emissive', 0, 0.96, -0.1, w, 0.08, 0.2, FOAM);
+  for (let i = 0; i < 16; i++) {
+    const x = Math.sin(i * 2.4) * (w / 2 - 0.6), z = -((i + 0.5) / 16) * len, s = 0.35 + (i % 3) * 0.2;
+    b.puff('bubble', x, 1.0, z, s, s * 0.7, s, WHITE, { square: 1, nu: 8, nv: 5 });
+  }
+  for (const s of [-1, 1]) {
+    const x = s * (ROAD_HALF - 0.9);
+    b.hose('gel', [[x, 6.4, -1], [x, 3.4, -1], [x * 0.98, 0.9, -1]], 0.42, 8, pal.accentGlow);
+    b.puff('bubble', x, 1.1, -1, 1.7, 0.8, 1.7, FOAM, { square: 0.9, nu: 10, nv: 6 });
+  }
+}
+
+/** A windsock on each side, full of the gust that crosses the road between them. */
+export function windsock(b, pal, z, dir, half) {
+  for (const s of [-1, 1]) {
+    const x = s * (half + 0.55);
+    b.hose('chrome', [[x, 0, z], [x, 4.3, z]], 0.07, 8, WHITE);
+    for (let i = 0; i < 5; i++) {
+      const at = (k) => [0.52 - k * 0.055, dir * (0.1 + k * 0.5)];
+      b.lathe('gloss', x, 4.1 - i * 0.035, z, [at(i), at(i + 1)], 14, i % 2 ? WHITE : pal.accentGlow, { axis: 'x' });
+    }
+  }
+  for (let i = 0; i < 6; i++) {
+    const y = 0.35 + (i % 3) * 0.75, dz = z + 1.6 - i * 0.75, from = -dir * half, reach = 1.5 + (i % 2);
+    b.hose('beam', [[from, y, dz], [from + dir * half, y + 0.22, dz], [from + dir * (half + reach), y, dz]], 0.05, 5, pal.accentGlow);
+  }
+  for (const x of LANE_X) {
+    const y = 0.05, w = 0.6;
+    b.quad('emissive', [x - dir * w, y, z - w], [x + dir * w, y, z], [x + dir * w * 0.3, y, z], [x - dir * w * 1.4, y, z - w], WHITE);
+    b.quad('emissive', [x - dir * w, y, z + w], [x + dir * w, y, z], [x + dir * w * 0.3, y, z], [x - dir * w * 1.4, y, z + w], WHITE);
+  }
+}
+
+/** The current that joins the hoops of a line, through every hoop's middle. */
+export function currentRibbon(b, pal, stops) {
+  const pts = [];
+  for (let i = 0; i < stops.length - 1; i++) {
+    const [a, c] = [stops[i], stops[i + 1]];
+    for (let k = 0; k < 8; k++) {
+      const t = k / 8, e = t * t * (3 - 2 * t);
+      pts.push([a[0] + (c[0] - a[0]) * e, a[1] + (c[1] - a[1]) * e, a[2] + (c[2] - a[2]) * t]);
+    }
+  }
+  pts.push(stops[stops.length - 1]);
+  for (const dy of [-0.55, 0.55]) b.hose('beam', pts.map(([x, y, z]) => [x, y + dy, z]), 0.07, 6, pal.accentGlow);
+}
+
 export function forkGates(b, pal, f) {
   const [left, right] = pal.archTints;
   const z = -(f.from - 9);
@@ -196,7 +275,18 @@ export function forkGates(b, pal, f) {
       pts.push([x + Math.cos(a) * 1.55, Math.sin(a) ** 0.7 * 5.2, z]);
     }
     tube(b, pts, 0.3, 10, tint);
-    for (let i = 0; i < 3; i++) chevron(b, x, 0.05, z - 1.4 - i * 1.7, 0.85, shade(tint, 1 - i * 0.15));
+    // The board over each mouth: arrows for its pace, cans for its cells.
+    const fast = lane === 0;
+    for (let i = 0; i < (fast ? 6 : 1); i++) chevron(b, x, 0.05, z - 1.4 - i * 1.25, 0.85, shade(tint, 1 - i * 0.08));
+    b.puff('gloss', x, 6.5, z, 3.1, 1.5, 0.24, SIGN, { square: 0.3, nu: 14, nv: 6 });
+    const arrows = fast ? 3 : 1, cans = fast ? 3 : 1;
+    for (let i = 0; i < arrows; i++) {
+      const cx = x + (i - (arrows - 1) / 2) * 0.62 - 0.12;
+      b.hose('emissive', [[cx - 0.12, 7.0, z + 0.16], [cx + 0.2, 6.78, z + 0.16], [cx - 0.12, 6.56, z + 0.16]], 0.065, 5, tint);
+    }
+    for (let i = 0; i < cans; i++) {
+      b.lathe('emissive', x + (i - (cans - 1) / 2) * 0.62, 5.98, z + 0.2, [[0, 0], [0.15, 0], [0.15, 0.36], [0, 0.36]], 10, FOAM);
+    }
   }
 }
 

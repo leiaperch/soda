@@ -5,7 +5,7 @@ import { LANE_X, ALT_Y, FLIGHT_CENTRE, FLOOR_Y, ROAD_HALF, CHUNK_LEN, RAIL_H, DE
 import { buildObstacle, castForms, isDressed } from './obstacles.js';
 import { capperFrame } from './plant.js';
 import { DECOR } from './soda/index.js';
-import { floorSign, forkGates, launchRamp, rail, ringGate, springPad, upperDeck } from './soda/mechanics.js';
+import { currentRibbon, floorSign, forkGates, windsock, launchRamp, rail, ringGate, springPad, upperDeck } from './soda/mechanics.js';
 
 export { LANE_X, ALT_Y, ROAD_HALF, CHUNK_LEN, RAIL_H, DECK_Y, DIVE_Y, OBSTACLE };
 
@@ -65,11 +65,19 @@ const FEATURES = {
   // gaps inside one 48 m chunk made the second one unavoidable: you were still
   // in the air from the first with no way to choose where you came down. One
   // per chunk puts 48 m between holes, which leaves real margin.
+  //
+  // The wide ones cannot be cleared in one jump until the zone is at speed.
+  // Crates drift in two of the three lanes, and `rafts` says which.
   gap: [
-    [{ from: 20, to: 26 }],
-    [{ from: 24, to: 32 }],
-    [{ from: 18, to: 25 }],
-    [{ from: 22, to: 30 }],
+    //
+    // `row` stands past the landing, and is only ever a lane to be out of: at
+    // this gravity she may still be in the air, or would land in the next gap.
+    [{ from: 20, to: 26, row: [{ t: 'block', lane: 0, z: 46 }] }],
+    [{ from: 12, to: 36, rafts: [0, 1], row: [{ t: 'block', lane: 0, z: 46 }] }],
+    [{ from: 24, to: 32, row: [{ t: 'block', lane: 1, z: 46 }] }],
+    [{ from: 12, to: 36, rafts: [1, 2], row: [{ t: 'block', lane: 1, z: 46 }] }],
+    [{ from: 22, to: 30, row: [{ t: 'block', lane: 2, z: 46 }] }],
+    [{ from: 12, to: 36, rafts: [0, 2] }],
   ],
   // The Bottling Plant: capping heads on a cycle. `phase` offsets each head in
   // that cycle, so a row of them beats across the road instead of together.
@@ -95,11 +103,15 @@ const FEATURES = {
   // over the next pad without triggering it, then landed in front of its hedge
   // with nothing to clear it. Same failure as the first Docks layout: the
   // move outranges the spacing.
+  // The other lane holds a wilted pad. The track never deals two chunks in a
+  // row with the lit pad in the same lane, so every hedge asks for a move.
   spring: [
-    [{ lane: 1, z: 16 }],
-    [{ lane: 0, z: 18 }],
-    [{ lane: 2, z: 15 }],
-    [{ lane: 1, z: 20 }],
+    [{ lane: 1, z: 16 }, { kind: 'wilt', lane: 0, z: 16 }],
+    [{ lane: 0, z: 18 }, { kind: 'wilt', lane: 1, z: 18 }],
+    [{ lane: 2, z: 15 }, { kind: 'wilt', lane: 1, z: 15 }],
+    [{ lane: 1, z: 20 }, { kind: 'wilt', lane: 2, z: 20 }],
+    [{ lane: 0, z: 16 }, { kind: 'wilt', lane: 2, z: 16 }],
+    [{ lane: 2, z: 19 }, { kind: 'wilt', lane: 0, z: 19 }],
   ],
   // The Vault: a slalom of hoops. High wants a jump, low wants a slide, and
   // they alternate so the zone is a rhythm of two verbs rather than dodging.
@@ -157,12 +169,14 @@ const FEATURES = {
   // into, so the zone asked for a decision you had already been denied. The
   // two-hole phrases are kept but pushed to the very end of the chunk, which
   // leaves a full stretch of intact deck to make the second choice on.
+  // Three of these phrases add a gust: it moves her one lane, `dir` away, and
+  // the panel missing after it is where standing still would put her.
   hole: [
     [{ lane: 0, from: 14, to: 28 }],
+    [{ kind: 'gust', z: 9, dir: 1 }, { lane: 2, from: 25, to: 37 }],
+    [{ kind: 'gust', z: 8, dir: -1 }, { lane: 0, from: 24, to: 36 }],
     [{ lane: 2, from: 11, to: 25 }],
-    [{ lane: 1, from: 16, to: 30 }],
-    [{ lane: 0, from: 10, to: 22 }],
-    [{ lane: 2, from: 13, to: 27 }],
+    [{ kind: 'gust', z: 10, dir: 1 }, { lane: 1, from: 26, to: 38 }],
     [{ lane: 1, from: 8, to: 20 }, { lane: 0, from: 36, to: 46 }],
   ],
   // The fork. Most chunks have none: the branch she chose needs road to be a
@@ -172,8 +186,8 @@ const FEATURES = {
   // and the gates go up nine metres in front of the nose, which at this zone's
   // speed is about a second and a half of reading time.
   fork: [
-    [{ from: 20, to: 38 }],
-    [{ from: 16, to: 34 }],
+    [{ from: 20, to: 38, row: [{ t: 'barrier', lane: 0, z: 32 }, { t: 'gate', lane: 2, z: 32 }] }],
+    [{ from: 16, to: 34, row: [{ t: 'gate', lane: 0, z: 29 }, { t: 'barrier', lane: 2, z: 29 }] }],
   ],
 };
 
@@ -205,6 +219,8 @@ function conflicts(o, features) {
     }
     // A gap spans every lane, so nothing may sit near either lip.
     if (f.kind === 'gap') return o.z > f.from - 9 && o.z < f.to + 6;
+    if (f.kind === 'gust') return o.z > f.z - 9 && o.z < f.z + 11;
+    if (f.kind === 'wilt') return o.lane === f.lane && Math.abs(o.z - f.z) < 6;
     if (f.kind === 'hole') return o.lane === f.lane && o.z > f.from - 7 && o.z < f.to + 3;
     if (f.kind === 'belt') return o.lane === f.lane && o.z > f.from - 3 && o.z < f.to + 3;
     // A fork owns every lane for its whole length and a long way in front. The
@@ -221,13 +237,40 @@ function conflicts(o, features) {
  * cell open at each z, and never closes a cell more than one move away from
  * an open one.
  */
+/** Where the three hoops of a line stand, from the chunk's start. */
+const LINE_Z = [10, 24, 38];
+
+/**
+ * A flight chunk is one line of three hoops, `[lane, floor]` each, one step
+ * apart. Whoever does not take the step meets a panel instead: it stands
+ * beside each hoop, where the previous one was. Every line starts and ends one
+ * step from the centre at most, so any two can follow each other.
+ */
+function flightLine(tier, stops, extra = []) {
+  return {
+    tier,
+    rings: stops.map(([lane, alt], i) => ({ lane, alt, z: LINE_Z[i] })),
+    obstacles: [
+      ...stops.slice(0, -1).map(([lane, alt], i) => ({ t: 'panel', lane, alt, z: LINE_Z[i + 1] })),
+      ...extra.map(([lane, alt, i]) => ({ t: 'panel', lane, alt, z: LINE_Z[i] })),
+    ],
+    cells: stops.map(([lane, alt], i) => ({ lane, alt, z: LINE_Z[i] + 2.5, n: 2 })),
+  };
+}
+
 const FLIGHT_PATTERNS = [
-  { tier: 0, obstacles: [{ t: 'panel', lane: 1, alt: 0, z: 18 }], rings: [{ lane: 1, alt: 1, z: 32 }], cells: [{ lane: 1, alt: 1, z: 34, n: 4 }] },
-  { tier: 0, obstacles: [{ t: 'panel', lane: 1, alt: 2, z: 20 }], rings: [{ lane: 1, alt: 0, z: 34 }], cells: [{ lane: 1, alt: 0, z: 36, n: 4 }] },
-  { tier: 1, obstacles: [{ t: 'panel', lane: 0, alt: 1, z: 16 }, { t: 'panel', lane: 1, alt: 1, z: 16 }], rings: [{ lane: 2, alt: 1, z: 16 }, { lane: 1, alt: 2, z: 34 }], cells: [{ lane: 2, alt: 1, z: 20, n: 3 }] },
-  { tier: 1, obstacles: [{ t: 'panel', lane: 1, alt: 0, z: 14 }, { t: 'panel', lane: 1, alt: 1, z: 30 }], rings: [{ lane: 1, alt: 2, z: 30 }], cells: [{ lane: 1, alt: 2, z: 33, n: 4 }] },
-  { tier: 2, obstacles: [{ t: 'panel', lane: 0, alt: 0, z: 14 }, { t: 'panel', lane: 2, alt: 2, z: 14 }, { t: 'panel', lane: 1, alt: 1, z: 32 }], rings: [{ lane: 1, alt: 0, z: 32 }], cells: [{ lane: 1, alt: 0, z: 35, n: 3 }] },
-  { tier: 2, obstacles: [{ t: 'panel', lane: 0, alt: 2, z: 12 }, { t: 'panel', lane: 1, alt: 2, z: 12 }, { t: 'panel', lane: 1, alt: 0, z: 28 }, { t: 'panel', lane: 2, alt: 0, z: 28 }], rings: [{ lane: 2, alt: 0, z: 12 }, { lane: 0, alt: 1, z: 40 }], cells: [{ lane: 0, alt: 1, z: 42, n: 3 }] },
+  flightLine(0, [[1, 1], [1, 2], [1, 1]]),
+  flightLine(0, [[1, 1], [0, 1], [1, 1]]),
+  flightLine(0, [[2, 1], [2, 0], [1, 0]]),
+  flightLine(0, [[1, 0], [1, 1], [0, 1]]),
+  flightLine(1, [[0, 1], [0, 2], [1, 2]], [[1, 1, 0]]),
+  flightLine(1, [[2, 1], [1, 1], [1, 0]], [[1, 1, 0]]),
+  flightLine(1, [[1, 0], [0, 0], [0, 1]], [[1, 1, 0], [1, 1, 2]]),
+  flightLine(1, [[1, 2], [2, 2], [2, 1]], [[1, 1, 0], [1, 1, 2]]),
+  flightLine(2, [[1, 2], [2, 1], [1, 1]], [[1, 1, 0], [2, 2, 1]]),
+  flightLine(2, [[0, 1], [0, 0], [1, 0]], [[1, 1, 0], [1, 1, 1]]),
+  flightLine(2, [[0, 1], [1, 2], [1, 1]], [[1, 1, 0], [1, 1, 1]]),
+  flightLine(2, [[2, 1], [2, 2], [1, 1]], [[1, 1, 0], [1, 2, 1]]),
 ];
 
 /** A panel fills one grid cell, so its vertical extent depends on its slot. */
@@ -339,7 +382,7 @@ const DRESSINGS = 3;
  * mesh, the obstacles in `dressings`, one merged set per passage. CELLS and
  * RELAYS are pooled separately since they disappear.
  */
-export function buildChunk(rng, pattern, materials, zone, { forks = false } = {}) {
+export function buildChunk(rng, pattern, materials, zone, { forks = false, rank = 0 } = {}) {
   const pal = resolvePalette(zone);
   const b = new Builder({ outward: true });
   const flight = !!zone.props.flight;
@@ -350,7 +393,7 @@ export function buildChunk(rng, pattern, materials, zone, { forks = false } = {}
   const kind = wanted === 'fork' && !forks ? null : wanted;
   const features = flight
     ? (pattern.rings || []).map((r) => ({ kind: 'ring', ...r }))
-    : (kind && FEATURES[kind] ? FEATURES[kind][rng.int(0, FEATURES[kind].length - 1)] : []).map((f) => ({
+    : (kind && FEATURES[kind] ? FEATURES[kind][(rank + rng.int(0, 1)) % FEATURES[kind].length] : []).map((f) => ({
       kind, ...f, ...(kind === 'spring' ? { reach: zone.props.padReach ?? PAD_REACH } : null),
     }));
   // The Arcade turns every block into a bumper, so the authored phrases carry
@@ -374,8 +417,14 @@ export function buildChunk(rng, pattern, materials, zone, { forks = false } = {}
   // ONE ROW ACROSS ALL THREE LANES on one floor. There is no lane answer. The
   // only answer is the other floor, which is the sentence the zone exists to
   // say. One per chunk, so at this speed it asks about every 1.6 s.
+  // Two chunks in three open with a road under soda. The wall that follows
+  // stands on a road she can already be leaving, so the two never ask for two
+  // changes in a row.
+  const flooded = zone.props.floors && rank % 3 !== 0 ? rng.int(0, 2) : null;
+  if (flooded !== null) features.push({ kind: 'flood', floor: flooded, from: 3 });
+  const dry = flooded === 1 ? 1 : flooded === null ? rng.int(0, 2) : [0, 1, 2].filter((f) => f !== flooded)[rng.int(0, 1)];
   const floorRow = zone.props.floors
-    ? { z: 26, floor: rng.int(0, 2), kinds: ['barrier', 'block', 'gate'] }
+    ? { z: flooded === null ? 26 : 38, floor: dry, kinds: ['barrier', 'block', 'gate'] }
     : null;
   const floorOf = (o) => (zone.props.floors ? floorRow.floor : null);
   const kept = zone.props.floors
@@ -390,6 +439,8 @@ export function buildChunk(rng, pattern, materials, zone, { forks = false } = {}
       .filter((o) => !conflicts(o, features))
       .map((o) => (zone.props.bumpers && o.t === 'block' ? { ...o, t: 'bumper' } : o));
 
+  if (!zone.props.floors && !flight) for (const f of features) kept.push(...(f.row ?? []));
+
   // The bumper chain is what pays for this drain, so a chunk without one is a
   // chunk the bar cannot survive.
   if (zone.props.bumpers && !kept.some((o) => o.t === 'bumper')) {
@@ -401,9 +452,11 @@ export function buildChunk(rng, pattern, materials, zone, { forks = false } = {}
   // holes in the deck, not markings on it.
   const cells = [];
   for (const row of (pattern.cells || [])) {
-    for (let i = 0; i < row.n; i++) {
+    const n = Math.round(row.n * (zone.props.cellRate ?? 1));
+    for (let i = 0; i < n; i++) {
+      const over = features.find((f) => f.rafts && row.z + i * 2.6 > f.from && row.z + i * 2.6 < f.to);
       cells.push({
-        lane: row.lane,
+        lane: over && !over.rafts.includes(row.lane) ? over.rafts[0] : row.lane,
         z: -(row.z + i * 2.6),
         y: row.alt !== undefined ? ALT_Y[row.alt] + FLIGHT_CENTRE : undefined,
       });
@@ -460,6 +513,8 @@ export function buildChunk(rng, pattern, materials, zone, { forks = false } = {}
   }
   for (const f of features) {
     if (f.kind === 'spring') springPad(b, pal, LANE_X[f.lane], -f.z);
+    else if (f.kind === 'wilt') springPad(b, pal, LANE_X[f.lane], -f.z, true);
+    else if (f.kind === 'gust') windsock(b, pal, -f.z, f.dir, zone.props.deckHalf ?? ROAD_HALF);
     else if (f.kind === 'ring') ringGate(b, pal, LANE_X[f.lane], -f.z, f.mode, f.alt !== undefined ? ALT_Y[f.alt] : null);
     else if (f.kind === 'belt') conveyor(b, pal, LANE_X[f.lane], f.from, f.to, f.dir);
     else if (f.kind === 'rail') rail(b, pal, LANE_X[f.lane], f.from, f.to);
@@ -476,6 +531,10 @@ export function buildChunk(rng, pattern, materials, zone, { forks = false } = {}
         for (const lane of [0, 1, 2]) launchRamp(b, pal, LANE_X[lane], -f.pad);
       }
     }
+  }
+
+  if (flight) {
+    currentRibbon(b, pal, features.map((f) => [LANE_X[f.lane], ALT_Y[f.alt] + FLIGHT_CENTRE, -f.z]));
   }
 
   const group = b.toGroup(materials);

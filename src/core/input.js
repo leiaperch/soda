@@ -1,6 +1,7 @@
 /**
- * Input: keyboard for desktop, swipes for touch. Emits four intents only
- * (left / right / jump / slide) so the whole game stays one-thumb playable.
+ * Input: keyboard for desktop, swipes for touch. Four intents
+ * (left / right / jump / slide) keep the whole game one-thumb playable; `pop`
+ * is a keyboard shortcut for the double tap that opens the can.
  */
 const SWIPE_MIN = 26;      // px before a drag counts as a swipe
 const TAP_MAX_MS = 260;    // a quick flick is a swipe even if short
@@ -18,9 +19,12 @@ export function createInput(target) {
       ArrowRight: 'right', KeyD: 'right',
       ArrowUp: 'jump', KeyW: 'jump', KeyZ: 'jump', Space: 'jump',
       ArrowDown: 'slide', KeyS: 'slide',
+      ShiftLeft: 'pop', ShiftRight: 'pop', KeyE: 'pop',
     };
     const intent = map[e.code];
     if (!intent) return;
+    // A held key must not read as the double tap.
+    if (e.repeat && intent === 'jump') { e.preventDefault(); return; }
     e.preventDefault();
     emit(intent);
   };

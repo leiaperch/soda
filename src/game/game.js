@@ -1,13 +1,16 @@
 import * as THREE from 'three';
 import { Track, headY, WAVE_NOTICE } from '../world/track.js';
 import { Fizz } from '../world/fizz.js';
+import { Surge } from './surge.js';
+import { Can } from './can.js';
 import { Rush } from '../world/rush.js';
 import { Player, PLAYER, GRAVITY, JUMP_V } from './player.js';
 import { records } from './records.js';
 import { bendUniforms, hillAt, slopeAt } from '../render/materials.js';
 import { makeRng } from '../core/rng.js';
 import { DEFAULT_ZONE, ZONES } from '../world/zones.js';
-import { LANE_X, RAIL_H, DECK_Y, DIVE_Y } from '../world/layout.js';
+import { LANE_X, FLOOR_Y, bendShape, RAIL_H, DECK_Y, DIVE_Y } from '../world/layout.js';
+import { RAFT_LEN, raftX } from '../world/movers.js';
 import { PowerState, POWERUPS } from './powerups.js';
 import { TrickChain, SPIN_LADDER } from './tricks.js';
 
@@ -26,6 +29,24 @@ const TUNE = {
   bigAirTime: 0.62,   // seconds aloft before a landing counts as BIG AIR
   hitCharge: -25,
   hitSpeedCut: 0.75,
+  // A lane or floor left this late, in seconds before contact, is a graze.
+  draftWindow: 0.45,
+  draftSpeed: 0.09,       // share of the zone's top speed, per graze in a row
+  draftStack: 3,
+  draftHold: 1.2,
+  draftChain: 3.5,        // seconds in which the next graze still counts as a row
+  canSpeed: 0.3,          // share of the zone's top speed
+  canHold: 2,             // shorter than FIZZ: she is shielded until she has slowed
+  doubleTap: 0.3,
+  lineSpeed: 0.05,        // share of the zone's top speed, per hoop taken in a row
+  lineStack: 3,
+  lineHold: 1.5,
+  lineMiss: -4,           // charge, for a hoop let go while flying
+  floodCharge: -20,
+  floodCut: 0.8,
+  floodEvery: 0.9,
+  lipGrace: 1.5,          // metres past a gap's edge in which a late jump still counts
+  notice: 2,              // seconds of warning before a flood or a gust
   safeTime: 1.2,          // after a hit nothing else can hit her
   hitStun: 0.55,
   // zone verbs
@@ -54,6 +75,7 @@ const TUNE = {
 
 /** How far off a hammer's centre she can be and still be under it: half the
  *  head's 2.2 m face plus a shoulder. */
+const FLOOR_NAMES = ['LOW', 'MIDDLE', 'TOP'];
 const PRESS_REACH = 1.5;
 
 /** Lets the game run headless in tests without branching on `if (sfx)`. */
@@ -73,6 +95,8 @@ export class Game {
     this.sfx = sfx || SILENT_SFX;
     this._wasAirborne = false;
     this.power = new PowerState();
+    this.surge = new Surge();
+    this.can = new Can();
     this.tricks = new TrickChain();
     this.rng = makeRng(seed);
     this.track = new Track(stage.scene, stage.materials, this.rng);
@@ -173,6 +197,11 @@ export class Game {
     // one that ended on the fast branch would inherit its ceiling and its tax.
     this.branchRules = {};
     this.safeT = 0;
+    this.surge.clear();
+    this.can.empty();
+    this.draft = { row: 0, at: -9 };
+    this.line = 0;
+    this._lastTap = -9;
     if (this.basePace) this.pace = { ...this.basePace };
     this.track.reset();
     this.player.reset();
@@ -249,6 +278,7 @@ export class Game {
       return;
     }
     this.charge += TUNE.hitCharge;
+    this._goFlat();
     this.speed = Math.max(this.pace.start * 0.85, this.speed * TUNE.hitSpeedCut);
     this.player.stunned = TUNE.hitStun;
     this.safeT = TUNE.safeTime;
@@ -359,9 +389,12 @@ export class Game {
   _collisions() {
     const p = this.player;
     const pTop = p.y + p.height;
-    for (const o of this.track.nearObstacles(p.z, 14)) {
+    for (const o of this.track.nearObstacles(p.z, 22)) {
       const dz = Math.abs(o.z - p.z);
       const dx = Math.abs(o.x - p.x);
+
+      const facing = o.type !== 'divider' && o.type !== 'bumper' && dx < 1.4 && this._sameLevel(o);
+      if (facing && p.z - o.z < this.speed * TUNE.draftWindow && p.z > o.z) o.faced = true;
 
       if (!o.hit && dz < o.spec.d / 2 + 0.55 && dx < o.spec.w / 2 + PLAYER.radius) {
         // From the road, a tall jump puts her head through the deck: whatever
@@ -380,7 +413,8 @@ export class Game {
       // Score the pass once the player is safely beyond it.
       if (!o.scored && p.z < o.z - 1.2) {
         o.scored = true;
-        if (!o.hit) {
+        if (!o.hit && o.faced && !facing && this.safeT <= 0) this._slipstream();
+        else if (!o.hit) {
           // Links in the chain, not charge. On their own they are worth
           // nothing; what they buy is the multiplier on everything after.
           if (dx < 1.4) { this._trick('clean'); this.sfx.clean(); }
@@ -405,9 +439,13 @@ export class Game {
       const pu = this.track.powers[i];
       if (Math.abs(pu.z - p.z) < 1.4 && Math.abs(pu.x - p.x) < 1.5 && Math.abs(pu.y - (p.y + 0.9)) < 1.9) {
         this.track.powers.splice(i, 1);
-        const def = this.power.grant(pu.key);
-        this.hud.toast(def.label, 'relay');
-        this.sfx.relay();
+        if (pu.key === 'fizz') {
+          this.can.fill();
+          this._canReady();
+        } else {
+          this.hud.toast(this.power.grant(pu.key).label, 'relay');
+          this.sfx.relay();
+        }
       }
     }
 
@@ -432,6 +470,55 @@ export class Game {
    * it costs a chunk of charge, all your speed and your clean run, and hauls
    * you back to the middle lane.
    */
+  /** A crash loses the pressure, the slipstream and the current. */
+  _goFlat() {
+    this.can.empty();
+    this.speed -= this.surge.value;
+    this.surge.clear();
+    this.draft.row = 0;
+    this.line = 0;
+  }
+
+  /** Whether an obstacle is on the surface or altitude she is at. */
+  _sameLevel(o) {
+    const p = this.player;
+    if (p.flying) return Math.abs(o.spec.base + o.spec.h / 2 - (p.y + p.height / 2)) < 1.2;
+    return Math.abs((o.lift || 0) - p.floor) < 3;
+  }
+
+  /** She left an obstacle's path at the last moment: the air behind it pulls. */
+  _slipstream() {
+    if (this.time - this.draft.at < 0.3) return;
+    const chained = this.time - this.draft.at < TUNE.draftChain;
+    this.draft.row = chained ? Math.min(TUNE.draftStack, this.draft.row + 1) : 1;
+    this.draft.at = this.time;
+    this.surge.add('draft', TUNE.draftSpeed * this.draft.row * this.pace.max, TUNE.draftHold);
+    this._trick('draft');
+    this._teach('draft', 'DODGE LATE TO CATCH THE SLIPSTREAM');
+    this.sfx.surf();
+  }
+
+  _shake(key, points) {
+    if (this.power.has('fizz') || !this.can.shake(key, points)) return;
+    this._canReady();
+  }
+
+  _canReady() {
+    this.hud.toast(this.taught.has('can') ? 'CAN READY' : 'CAN READY — DOUBLE TAP', 'relay');
+    this.taught.add('can');
+    this.sfx.relay();
+  }
+
+  _openCan() {
+    this.can.empty();
+    this.power.grant('fizz');
+    this.surge.add('can', TUNE.canSpeed * this.pace.max, TUNE.canHold);
+    this.fizz.burst(this.player.x, this.player.y, this.player.z);
+    this.shake = 0.3;
+    this.hud.toast('POP!', 'relay');
+    this.sfx.pop();
+  }
+
   /** The lane nearest hers with nothing in it for the next second of road. */
   _openLane() {
     const p = this.player;
@@ -447,6 +534,7 @@ export class Game {
   _fall(label) {
     const p = this.player;
     this.charge += TUNE.fallCharge;
+    this._goFlat();
     this.speed = Math.max(this.pace.start * 0.8, this.speed * 0.55);
     p.stunned = 0.75;
     p.grinding = null;
@@ -486,6 +574,7 @@ export class Game {
   _trick(key) {
     const def = this.tricks.add(key);
     if (!def) return;
+    this._shake(key, def.value);
     this.hud.showTrick(this.tricks, def.label);
     this.player.playPose(key);
   }
@@ -508,11 +597,11 @@ export class Game {
       const z = f.z !== undefined ? f.z : f.startZ;
       if (p.z - z < 12 || p.z - z > 60) continue;
       if (f.kind === 'swell') this._teach('swell', 'JUMP THE WAVE');
-      else if (f.kind === 'spring') this._teach('spring', 'HIT THE BLOOM PAD');
+      else if (f.kind === 'spring') this._teach('spring', 'HIT THE LIT PAD — THE GREY ONE IS DEAD');
       else if (f.kind === 'rail') this._teach('rail', 'LAND ON THE RAIL');
-      else if (f.kind === 'gap') this._teach('gap', 'JUMP THE GAP');
+      else if (f.kind === 'gap') this._teach(f.rafts ? 'raft' : 'gap', f.rafts ? 'LAND ON A CRATE' : 'JUMP THE GAP');
       else if (f.kind === 'hole') this._teach('hole', 'NO DECK — SWITCH LANE');
-      else if (f.kind === 'fork') this._teach('fork', 'THE ROAD SPLITS — PICK A SIDE');
+      else if (f.kind === 'fork') this._teach('fork', 'LEFT IS FAST — RIGHT IS CALM');
       else if (f.kind === 'belt') this._teach('belt', 'RIDE THE MINT BELT');
       else if (f.kind === 'ring') {
         this._teach('ring', p.flying ? 'FLY THROUGH THE HOOP' : 'THREAD THE HOOP');
@@ -542,7 +631,7 @@ export class Game {
     const edge = this.zone.props.edgeX;
     if (edge && p.stunned <= 0 && Math.abs(p.x) > edge) this._fall('BLOWN OFF');
 
-    for (const f of this.track.nearFeatures(p.z, 44)) {
+    for (const f of this.track.nearFeatures(p.z, 96)) {
       if (f.kind === 'fork' && !f.done && p.z <= f.startZ && p.lane !== 1) {
         // Committed. The island is already beside her, so the lane she is in
         // IS the answer and there is nothing to confirm.
@@ -575,8 +664,8 @@ export class Game {
       }
 
       if (f.kind === 'gap' || f.kind === 'hole') {
-        const over = p.z <= f.startZ && p.z > f.endZ;
-        const inIt = f.kind === 'gap' || p.lane === f.lane;
+        const over = p.z <= f.startZ - TUNE.lipGrace && p.z > f.endZ;
+        const inIt = f.kind === 'gap' ? !this._onRaft(f) : p.lane === f.lane;
         if (over && inIt && !f.done && !p.grinding && p.y < 0.4) {
           f.done = true;
           this._fall(f.kind === 'gap' ? 'MISSED IT' : 'NO DECK');
@@ -590,15 +679,18 @@ export class Game {
         // in a runner are a punishment, not a skill.
         if (f.done || p.z > f.z - 0.1) continue;
         f.done = true;
-        if (p.lane !== f.lane) continue;
+        if (p.lane !== f.lane) { if (p.flying) this._leaveLine(); continue; }
         const threaded = f.alt !== undefined
           ? p.alt === f.alt
           : (f.mode === 'high' ? p.y > 1.15 : p.sliding > 0);
+        if (threaded && p.flying) this._rideLine();
         if (threaded) {
-          this.speed = Math.min(this.pace.max + 5, this.speed * TUNE.ringBoost);
+          if (!p.flying) this.speed = Math.min(this.pace.max + 5, this.speed * TUNE.ringBoost);
           this.charge = Math.min(TUNE.maxCharge, this.charge + TUNE.ringCharge);
           this._trick('thread');
           this.sfx.clean();
+        } else if (p.flying) {
+          this._leaveLine();
         } else {
           this.speed = Math.max(this.pace.start * 0.85, this.speed * TUNE.ringMiss);
           this.hud.toast('CLIPPED', 'warn');
@@ -712,24 +804,10 @@ export class Game {
         continue;
       }
 
+      if (f.kind === 'flood') { this._flood(f); continue; }
+      if (f.kind === 'gust') { this._gust(f); continue; }
+      if (f.kind === 'wilt') continue;
       if (f.kind === 'swell') continue;   // swells move now; see _waves()
-
-      if (f.kind === '__never__') {
-        if (f.done || p.z > f.z - 0.1) continue;
-        f.done = true;
-        if (p.airborne) {
-          this.speed = Math.min(this.pace.max + 6, this.speed * TUNE.surfBoost);
-          this.charge = Math.min(TUNE.maxCharge, this.charge + TUNE.surfCharge);
-          this._trick('surf');
-          this.sfx.surf();
-        } else {
-          this.speed = Math.max(this.pace.start * 0.85, this.speed * TUNE.splashCut);
-          this.charge += TUNE.splashCharge;
-          this.hud.toast('SPLASH', 'warn');
-          this.sfx.splash();
-        }
-        continue;
-      }
 
       // Rail: land on it and you ride, run into it and it is a wall. That is
       // the whole bargain — it is only a shortcut if you commit to the jump.
@@ -749,6 +827,7 @@ export class Game {
       this.charge = Math.min(TUNE.maxCharge, this.charge + TUNE.grindCharge * dt);
       // A grind pays for every second you hold it, not once on landing.
       this.tricks.addContinuous('grind', dt);
+      this._shake('grind', 80 * dt);
     }
 
     // Falling off the upper deck, decided once against every span rather than
@@ -795,6 +874,66 @@ export class Game {
    * What it costs is margin: the lane you pick before the corner is the whole
    * decision.
    */
+  /** Whether one of the crates drifting in a gap is under her. */
+  _onRaft(f) {
+    const p = this.player;
+    if (!f.rafts || p.z > f.endZ + RAFT_LEN + 0.6) return false;
+    const on = f.rafts.some((lane) => Math.abs(raftX(f, lane, this.time) - p.x) < 1.6);
+    if (on && !p.airborne && !f.ridden) {
+      f.ridden = true;
+      this._trick('carried');
+    }
+    return on;
+  }
+
+  _rideLine() {
+    this.line = Math.min(TUNE.lineStack, this.line + 1);
+    this.surge.add('line', TUNE.lineSpeed * this.line * this.pace.max, TUNE.lineHold);
+    if (this.line > 1) this._teach('line', 'STAY IN THE CURRENT');
+  }
+
+  _leaveLine() {
+    this.charge += TUNE.lineMiss;
+    this.line = 0;
+    this.surge.drop('line');
+  }
+
+  /** THE STACK: a stretch of one road under soda. It bites while she is in it. */
+  _flood(f) {
+    const p = this.player;
+    if (!f.warned && p.z > f.startZ && p.z - f.startZ < this.speed * TUNE.notice) {
+      f.warned = true;
+      this.hud.toast(`${FLOOR_NAMES[f.floor]} ROAD IS FLOODING`, 'warn');
+      this.sfx.surf();
+    }
+    const wading = p.z <= f.startZ && p.z > f.endZ && Math.abs(p.y - FLOOR_Y[f.floor]) < 1.4;
+    if (!wading || this.time - (f.bitAt ?? -9) < TUNE.floodEvery) return;
+    f.bitAt = this.time;
+    if (this.power.has('fizz')) return;
+    this.charge += TUNE.floodCharge;
+    this.speed = Math.max(this.pace.start * 0.7, this.speed * TUNE.floodCut);
+    this.run.clean = false;
+    this.hud.toast('SPLASH', 'warn');
+    this.sfx.splash();
+  }
+
+  /** THE HEIGHTS: a gust moves her one lane, unless she slides under it. */
+  _gust(f) {
+    const p = this.player;
+    if (f.done) return;
+    if (p.z - f.z < this.speed * TUNE.notice) this._teach('gust', 'GUST AHEAD — SLIDE TO HOLD YOUR LANE');
+    if (p.z > f.z) return;
+    f.done = true;
+    if (p.sliding > 0 && !p.airborne) {
+      this._trick('braced');
+      this.sfx.clean();
+      return;
+    }
+    p.lane = Math.max(0, Math.min(2, p.lane + f.dir));
+    this.shake = 0.25;
+    this.sfx.surf();
+  }
+
   _curve(dt) {
     const amp = this.zone.props.curve;
     if (!amp) {
@@ -804,7 +943,7 @@ export class Game {
     }
     const z = this.player.z;
     const rate = this.zone.props.curveRate || 1;
-    const shape = Math.sin(z * 0.0062 * rate) * 0.68 + Math.sin(z * 0.0143 * rate + 1.7) * 0.32;
+    const shape = bendShape(z, rate);
     bendUniforms.uBendX.value = 0.00042 + shape * amp;
     // Positive `shape` swings the road ahead towards +x, i.e. a right-hander,
     // and the outside of a right-hander is to her left. Hence the minus.
@@ -927,7 +1066,11 @@ export class Game {
     this.safeT = Math.max(0, this.safeT - dt);
     this.player.blinking = this.safeT > 0;
     if (this.state === 'running') {
-      this.speed = Math.min(this.pace.max, this.speed + this.pace.ramp * dt);
+      // The surge rides on top of her own pace, so it is taken off before the
+      // pace is ramped and capped, and put back after.
+      const pace = Math.max(this.pace.start * 0.6, this.speed - this.surge.value);
+      this.surge.update(dt);
+      this.speed = Math.min(this.pace.max, pace + this.pace.ramp * dt) + this.surge.value;
       const speedRatio = (this.speed - this.pace.start) / (this.pace.max - this.pace.start);
       const beltTax = this.onBadBelt ? TUNE.beltDrainFactor : 1;
       // A fork's branch overrides the zone's own tax, which is how one side of
@@ -954,9 +1097,6 @@ export class Game {
 
       for (const key of this.power.update(dt)) this.hud.toast(`${POWERUPS[key].label} OUT`, 'warn');
       this.power.attract(this.track.cells, this.player, dt);
-      if (this.power.has('fizz')) {
-        this.speed = Math.min(this.pace.max * POWERUPS.fizz.speed, this.speed + 26 * dt);
-      }
       this.player.shielded = this.power.has('fizz');
 
       // SYRUP slows the world, and the drain is slowed by the same figure just
@@ -991,7 +1131,7 @@ export class Game {
         const over = this.zone.props.overspeed ?? 8;
         this.speed = Math.max(
           this.pace.start * 0.6,
-          Math.min(this.pace.max + over, this.speed + slope * pull * dt),
+          Math.min(this.pace.max + over + this.surge.value, this.speed + slope * pull * dt),
         );
       }
 
@@ -1035,6 +1175,7 @@ export class Game {
       } else {
         this.hud.update(this.charge, TUNE.maxCharge, this.run.distance, this.speed, this.zone.length);
         this.hud.updatePowers(this.power);
+        this.hud.updateCan(this.can.pressure);
         this.hud.tickTrick(this.tricks);
       }
     } else if (this.state === 'title') {
@@ -1047,12 +1188,13 @@ export class Game {
     }
 
     bendUniforms.uPlayerZ.value = this.player.z;
-    this.track.update(this.player.z, this.tier, this.time);
+    this.track.update(this.player.z, this.tier, this.time, this.speed);
     const moving = this.state === 'running';
     this.fizz.update(dt, this.player, moving ? this.speed : 0);
     this.rush.update(dt, this.player, moving ? this.speed : 0, moving ? this.sense : 0);
     if (moving) this.sfx.wind(this.sense);
     this.player.setCharge(this.charge / TUNE.maxCharge);
+    this.player.setPressure(this.can.pressure, this.time);
     if (this._clearPanel > 0) {
       this._clearPanel -= dt;
       if (this._clearPanel <= 0) {
@@ -1085,6 +1227,12 @@ export class Game {
 
   intent(kind) {
     if (this.state !== 'running') return;
+    if (kind === 'jump' || kind === 'pop') {
+      const twice = this.time - this._lastTap < TUNE.doubleTap;
+      this._lastTap = this.time;
+      if (this.can.full && (twice || kind === 'pop')) { this._openCan(); return; }
+      if (kind === 'pop') return;
+    }
     const wasAirborne = this.player.airborne;
     const wasSliding = this.player.sliding > 0;
     const wasGrinding = !!this.player.grinding;

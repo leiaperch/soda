@@ -239,6 +239,11 @@ export class Player {
     });
   }
 
+  /** @param {number} level - how shaken the can is, 0 to 1. */
+  setPressure(level, time) {
+    if (this.mesh.userData.kit) this.mesh.userData.kit.setPressure(level, time);
+  }
+
   /** @param {number} level - charge, 0 to 1, shown by the can on her back. */
   setCharge(level) {
     const { kit } = this.mesh.userData;

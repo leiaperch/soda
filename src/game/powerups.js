@@ -28,10 +28,9 @@ export const POWERUPS = {
   },
   fizz: {
     label: 'FIZZ',
-    duration: 6.5,
+    /** How long an opened can lasts. The drink itself only fills the can. */
+    duration: 3,
     colour: new THREE.Color('#6ff0d4'),
-    /** Obstacles burst instead of stopping you, and you run hot. */
-    speed: 1.16,
   },
   double: {
     label: 'DOUBLE',
@@ -125,13 +124,10 @@ export class PowerState {
   }
 
   /**
-   * What the run speed is scaled by. FIZZ and SYRUP pull opposite ways and are
-   * multiplied rather than picked between, so holding both is a wash — which
-   * is the honest answer to "what happens if I drink them together".
+   * What the run speed is scaled by.
    */
   speedFactor() {
     let f = 1;
-    if (this.has('fizz')) f *= POWERUPS.fizz.speed;
     if (this.has('syrup')) f *= POWERUPS.syrup.speed;
     return f;
   }

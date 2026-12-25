@@ -18,6 +18,9 @@ export function createHud() {
   api.init = (doc = document) => {
     el.hud = doc.getElementById('hud');
     el.chargeFill = doc.getElementById('chargeFill');
+    el.can = doc.getElementById('can');
+    el.canFill = doc.getElementById('canFill');
+    el.canLabel = doc.getElementById('canLabel');
     el.distance = doc.getElementById('statDistance');
     el.speed = doc.getElementById('statSpeed');
     el.best = doc.getElementById('hudBest');
@@ -262,6 +265,16 @@ export function createHud() {
    * entry animation does not restart sixty times a second. The bar inside is
    * updated every frame.
    */
+  let canReady = null;
+  api.updateCan = (pressure) => {
+    el.canFill.style.transform = `scaleX(${pressure})`;
+    const ready = pressure >= 1;
+    if (ready === canReady) return;
+    canReady = ready;
+    el.can.classList.toggle('can--ready', ready);
+    el.canLabel.textContent = ready ? 'DOUBLE TAP' : 'CAN';
+  };
+
   api.updatePowers = (power) => {
     const keys = [...power.active.keys()];
     const signature = keys.join(',');

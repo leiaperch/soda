@@ -4,6 +4,8 @@ import { resolvePalette } from './props.js';
 import { swell as buildSwell } from './soda/mechanics.js';
 import { capperHead } from './plant.js';
 import { CHUNK_LEN, LANE_X, buildChunk, pickPattern } from './chunks.js';
+import { bendShape } from './layout.js';
+import { RaftPool, FloodPool, FLOOD_LEN } from './movers.js';
 import { CellPool, RelayPool, FinishGate, PowerPool } from './pickups.js';
 import { disposeGroup } from '../core/builder.js';
 import { POWERUPS, POWER_KEYS } from '../game/powerups.js';
@@ -13,6 +15,7 @@ const VARIANTS = 10;      // pre-built chunk meshes, recycled forever
 const ACTIVE = 8;         // slots alive at once (~380 units of visible road)
 const FORK_VARIANTS = 20; // two branches, each able to fill the road alone
 const FORKLESS = 7;       // of a branch's ten chunks, how many hold no island
+const BEND_CELLS = 0.3;   // how much of a bend draws the cells to its inside
 const FORK_EVERY = 5;     // chunks from one island to the next
 const RELAY_EVERY = 3;    // one checkpoint every three chunks (~144 m)
 const POWER_EVERY = 4;    // one power-up every four chunks (~192 m)
@@ -244,6 +247,8 @@ export class Track {
     this.relayPool = new RelayPool(scene, materials, 5);
     this.finishGate = new FinishGate(scene, materials);
     this.powerPool = new PowerPool(scene, materials);
+    this.raftPool = new RaftPool(scene, materials);
+    this.floodPool = new FloodPool(scene, materials);
     this.swellPool = new SwellPool(scene, materials);
     this.capperPool = new CapperPool(scene, materials);
     this.waves = [];
@@ -304,7 +309,7 @@ export class Track {
         pickPattern(this.rng, rank < easy ? 0 : 2, forked.props.flight, forked.props.storm),
         this.materials,
         donors ? medleyZone(zone, donors[i % donors.length], i) : forked,
-        { forks: rank % 10 >= FORKLESS },
+        { forks: rank % 10 >= FORKLESS, rank },
       );
       chunk.forks = chunk.features.some((f) => f.kind === 'fork');
       const pad = chunk.features.find((f) => f.kind === 'spring');
@@ -318,6 +323,8 @@ export class Track {
     this.relayPool.setZone(zone);
     this.swellPool.setZone(zone);
     this.capperPool.setZone(zone);
+    this.raftPool.setZone(zone);
+    this.floodPool.setZone(zone);
     this.finishGate.setZone(zone);
     this.reset();
   }
@@ -376,6 +383,18 @@ export class Track {
     return pool[this.rng.int(0, pool.length - 1)];
   }
 
+  /** On a zone that corners, the cells hug the inside of a real bend. */
+  _cellLane(lane, z, slot) {
+    const { curve, curveRate } = this.zone.props;
+    if (!curve) return lane;
+    const shape = bendShape(z, curveRate);
+    if (Math.abs(shape) < BEND_CELLS) return lane;
+    const inside = shape > 0 ? 2 : 0;
+    const taken = slot.obstacles.some((o) => o.x === LANE_X[inside] && Math.abs(o.z - z) < 3)
+      || slot.features.some((f) => f.x === LANE_X[inside] && z < f.startZ + 3 && z > f.endZ - 3);
+    return taken ? lane : inside;
+  }
+
   _spawn(tier) {
     const variant = this._freeVariant(tier);
     if (!variant) return;
@@ -402,7 +421,13 @@ export class Track {
         if (f.kind === 'swell') {
           slot.features.push({ kind: 'swell', z: zStart - f.z, done: false });
         } else if (f.kind === 'gap') {
-          slot.features.push({ kind: 'gap', startZ: zStart - f.from, endZ: zStart - f.to, done: false });
+          slot.features.push({ kind: 'gap', startZ: zStart - f.from, endZ: zStart - f.to, rafts: f.rafts, done: false });
+        } else if (f.kind === 'flood') {
+          slot.features.push({ kind: 'flood', floor: f.floor, startZ: zStart - f.from, endZ: zStart - f.from - FLOOD_LEN });
+        } else if (f.kind === 'gust') {
+          slot.features.push({ kind: 'gust', dir: f.dir, z: zStart - f.z, done: false });
+        } else if (f.kind === 'wilt') {
+          slot.features.push({ kind: 'wilt', lane: f.lane, x: LANE_X[f.lane], z: zStart - f.z, done: true });
         } else if (f.kind === 'spring') {
           slot.features.push({ kind: 'spring', lane: f.lane, x: LANE_X[f.lane], z: zStart - f.z, done: false });
         } else if (f.kind === 'ring') {
@@ -435,7 +460,9 @@ export class Track {
         }
       }
       for (const c of variant.cells) {
-        this.cells.push({ x: LANE_X[c.lane], y: c.y ?? 1.15, z: zStart + c.z, slot: index });
+        const z = zStart + c.z;
+        const x = LANE_X[this._cellLane(c.lane, z, slot)];
+        this.cells.push({ x, y: c.y ?? 1.15, z, slot: index });
       }
     }
     // No checkpoint within sight of the finish line: the last stretch is meant
@@ -524,7 +551,7 @@ export class Track {
     this.swellPool.update(this.waves);
   }
 
-  update(playerZ, tier, time) {
+  update(playerZ, tier, time, speed = 0) {
     while (this.slots.length && this.slots[0].zStart - CHUNK_LEN > playerZ + CHUNK_LEN) {
       const dead = this.slots.shift();
       dead.variant.inUse = false;
@@ -535,6 +562,9 @@ export class Track {
       this._spawn(tier);
     }
     this.capperPool.update(this.nearFeatures(playerZ, 90).filter((f) => f.kind === 'press'), playerZ, time);
+    const ahead = this.nearFeatures(playerZ, 200);
+    this.raftPool.update(ahead, time);
+    this.floodPool.update(ahead, playerZ, speed);
     this.cellPool.update(this.cells, time);
     this.relayPool.update(this.relays, time);
     this.powerPool.update(this.powers, time);

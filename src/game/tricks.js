@@ -43,6 +43,8 @@ export const TRICKS = {
   // The Storm. Changing lane mid-flight is the zone's whole verb, so unlike a
   // spin it pays: you only ever do it because something was in the way.
   dodge:    { label: 'AIR DODGE', value: 130 },
+  draft:    { label: 'SLIPSTREAM', value: 160 },
+  braced:   { label: 'BRACED', value: 130 },
 };
 
 /** Spins in the order they are earned, one per extra tap in the same jump. */

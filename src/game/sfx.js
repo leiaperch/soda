@@ -164,6 +164,13 @@ export function createSfx(audio) {
       tone({ type: 'sawtooth', from: 220, to: 55, dur: 0.32, gain: 0.2 });
     },
 
+    /** The can on her back, opened. */
+    pop() {
+      if (!live()) return;
+      tone({ type: 'square', from: 520, to: 90, dur: 0.08, gain: 0.2 });
+      noise({ dur: 0.7, gain: 0.24, from: 7000, to: 1800, q: 0.6 });
+    },
+
     clean() {
       if (!live()) return;
       tone({ type: 'sine', from: 1180, to: 1560, dur: 0.09, gain: 0.12 });

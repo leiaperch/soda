@@ -52,7 +52,19 @@ function pack(b) {
   b.lathe('chrome', 0, 0, 0, [[r, h - 0.036], [r * 1.12, h - 0.03], [r * 1.12, h - 0.03], [r * 1.12, h], [r * 0.7, h + 0.032], [0.026, h + 0.036],
     [0.026, h + 0.07], [0, h + 0.07]], 22, WHITE);
   for (const s of [-1, 1]) {
-    b.hose('emissive', [[s * 0.115, h * 0.16, 0.012], [s * 0.115, h * 0.84, 0.012]], 0.0085, 7, ACID);
+    b.hose('gloss', [[s * 0.115, h * 0.16, 0.012], [s * 0.115, h * 0.84, 0.012]], 0.0085, 7, INK);
+  }
+}
+
+/** The two lit gauges beside the tank, from their lower end up. */
+function gauges(b) {
+  for (const s of [-1, 1]) b.hose('emissive', [[s * 0.115, 0, 0.014], [s * 0.115, TANK.h * 0.68, 0.014]], 0.0115, 7, ACID);
+}
+
+/** Foam at the cap, once the can is ready to open. */
+function foam(b) {
+  for (const [x, y, z, w] of [[0, 0, 0, 0.15], [0.055, -0.02, -0.03, 0.09], [-0.06, -0.015, -0.01, 0.1], [0.01, 0.05, -0.02, 0.09]]) {
+    b.puff('emissive', x, y, z, w, w * 0.8, w, WHITE, { square: 0.95, nu: 9, nv: 6 });
   }
 }
 
@@ -76,7 +88,7 @@ function wheels(b, x, z) {
 /**
  * @param {THREE.Object3D} rig - the courier, still in her bind pose.
  * @param {{skull: number[], joints: object}} body - landmarks of the baked body.
- * @returns {{setLevel: (level: number) => void}}
+ * @returns {{setLevel: (level: number) => void, setPressure: (level: number, time: number) => void}}
  */
 export function buildKit(rig, { skull, joints }, materials) {
   rig.updateMatrixWorld(true);
@@ -99,14 +111,26 @@ export function buildKit(rig, { skull, joints }, materials) {
   const [, spineY, spineZ] = joints.spine;
   const back = new THREE.Matrix4().makeRotationX(TANK.tilt).setPosition(0, spineY - 0.17, spineZ - 0.225);
   const tank = wear('Spine2', pack, back);
-  const b = new Builder({ outward: true });
-  drink(b);
-  const liquid = b.toGroup(materials);
-  liquid.position.y = 0.025;
-  liquid.traverse((o) => { o.frustumCulled = false; });
-  tank.add(liquid);
+  const mount = (build, y) => {
+    const b = new Builder({ outward: true });
+    build(b);
+    const part = b.toGroup(materials);
+    part.position.y = y;
+    part.traverse((o) => { o.frustumCulled = false; });
+    tank.add(part);
+    return part;
+  };
+  const liquid = mount(drink, 0.025);
+  const pressure = mount(gauges, TANK.h * 0.16);
+  const head = mount(foam, TANK.h + 0.09);
 
   return {
     setLevel(level) { liquid.scale.y = THREE.MathUtils.clamp(level, 0.03, 1); },
+    setPressure(level, time) {
+      pressure.visible = level > 0.02;
+      pressure.scale.y = Math.max(0.02, level);
+      head.visible = level >= 1;
+      head.scale.setScalar(1 + Math.sin(time * 9) * 0.14);
+    },
   };
 }
