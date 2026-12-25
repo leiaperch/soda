@@ -536,6 +536,7 @@ export class Player {
 
     if (this.animated) {
       this.animator.syncTo(this);
+      this.animator.setPace(speed);
       this.animator.update(dt);
       // The slide has no clip of its own; keep the tuck and the stand-up.
       const tuckOnly = this.sliding > 0 ? 1 : 0;

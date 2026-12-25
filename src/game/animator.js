@@ -241,6 +241,11 @@ export class Animator {
     else this.play('skate');
   }
 
+  /** Her stride follows her pace, within what the clip can take. */
+  setPace(speed) {
+    if (this.actions.skate) this.actions.skate.timeScale = THREE.MathUtils.clamp(0.7 + speed / 60, 0.85, 1.4);
+  }
+
   update(dt) {
     if (this.trickT > 0) this.trickT = Math.max(0, this.trickT - dt);
     if (this.mixer) this.mixer.update(dt);

@@ -12,6 +12,8 @@
  */
 
 const MASTER = 0.5;
+/** Rushing air, looped. It fades by itself once the run stops asking for it. */
+const WIND = { gain: 0.3, low: 380, high: 1500, hold: 0.25, every: 0.1 };
 
 export function createSfx(audio) {
   let ctx = null;
@@ -29,6 +31,8 @@ export function createSfx(audio) {
     master.connect(ctx.destination);
     return ctx;
   }
+
+  let wind = null;
 
   const live = () => !(audio && audio.muted) && ensure();
 
@@ -73,7 +77,38 @@ export function createSfx(audio) {
     src.start(t0);
   }
 
+  function startWind() {
+    const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.value = 0.6;
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    src.connect(filter).connect(gain).connect(master);
+    src.start();
+    return { filter, gain, at: -1 };
+  }
+
   return {
+    /** Call while she runs. `level` is 0 at the start pace, 1 at the last. */
+    wind(level) {
+      if (!ctx || (audio && audio.muted)) return;
+      wind ??= startWind();
+      const now = ctx.currentTime;
+      if (now - wind.at < WIND.every) return;
+      wind.at = now;
+      wind.filter.frequency.setTargetAtTime(WIND.low + (WIND.high - WIND.low) * level, now, 0.2);
+      const g = wind.gain.gain;
+      g.cancelScheduledValues(now);
+      g.setTargetAtTime(WIND.gain * level * level, now, 0.15);
+      g.setTargetAtTime(0, now + WIND.hold, 0.12);
+    },
+
     /** Safe to call from the first gesture, same as the music decks. */
     unlock() {
       const c = ensure();

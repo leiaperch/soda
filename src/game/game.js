@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Track, headY } from '../world/track.js';
 import { Fizz } from '../world/fizz.js';
+import { Rush } from '../world/rush.js';
 import { Player, PLAYER, GRAVITY, JUMP_V } from './player.js';
 import { records } from './records.js';
 import { bendUniforms, hillAt, slopeAt } from '../render/materials.js';
@@ -55,6 +56,12 @@ const TUNE = {
 const PRESS_REACH = 1.5;
 
 /** Lets the game run headless in tests without branching on `if (sfx)`. */
+/**
+ * How far the chase camera goes with her speed. Portrait starts wide already.
+ * Its height never drops: gates reach 4 m, and it passes over them.
+ */
+const CHASE = { fov: 12, fovPortrait: 9, back: 7.8, closer: 2.2, most: 1.2 };
+
 const SILENT_SFX = new Proxy({}, { get: () => () => {} });
 
 export class Game {
@@ -70,6 +77,7 @@ export class Game {
     this.track = new Track(stage.scene, stage.materials, this.rng);
     this.player = new Player(stage.scene, stage.materials);
     this.fizz = new Fizz(stage.scene, stage.materials);
+    this.rush = new Rush(stage.scene, stage.materials);
     this.state = 'title';
     this.time = 0;
     this.shake = 0;
@@ -92,6 +100,7 @@ export class Game {
     this.stage.materials.setStudio(zone.studio);
     this.track.setZone(zone);
     this.fizz.setZone(zone);
+    this.rush.setZone(zone);
 
     // A zone can bend the rules: gravity on The Docks, crosswind on The
     // Heights, the whole speed envelope on The Core.
@@ -791,10 +800,23 @@ export class Game {
     this.roll = THREE.MathUtils.lerp(this.roll || 0, -shape * 0.16, Math.min(1, 2.4 * dt));
   }
 
+  /**
+   * Speed as the run delivers it: 0 at the start pace, 1 at the pace the finish
+   * line is crossed at. A run is often too short to reach `pace.max`.
+   */
+  get sense() {
+    const { start, max, ramp } = this.pace;
+    const end = Math.min(max, Math.sqrt(start * start + 2 * ramp * (this.zone.length || 2000)));
+    return THREE.MathUtils.clamp((this.speed - start) / Math.max(1, end - start), 0, CHASE.most);
+  }
+
   _camera(dt) {
     const cam = this.stage.camera;
     const p = this.player;
     this._curve(dt);
+    const sense = this.rush.still ? 0 : this.sense;
+    // A descent already holds her low in the frame.
+    const back = CHASE.back - CHASE.closer * sense * (this.zone.props.drop ? 0.4 : 1);
 
     // Crossing the line, swing round to her front. The victory clip is a
     // celebration and the chase camera looks at the back of her head, so from
@@ -833,7 +855,7 @@ export class Game {
     // drop parked the camera eight metres over her head and the floor change
     // read as the world moving rather than as her moving.
     const lift = (p.floor < 0 && !this.zone.props.floors) ? -p.floor * 0.78 : 0;
-    const ground = hillAt(p.z + 7.8, this.hill) + p.floor + lift;
+    const ground = hillAt(p.z + back, this.hill) + p.floor + lift;
     const air = p.y - p.floor;
     // Lower on THE STACK, and that is a clearance figure rather than a taste
     // one: from the bottom road there is a ceiling four metres over her, and a
@@ -845,7 +867,8 @@ export class Game {
     // best part of a second to arrive, so the road she had just left was still
     // filling the frame while she was already somewhere else.
     cam.position.y += (targetY - cam.position.y) * Math.min(1, (this.zone.props.floors ? 11 : 5) * dt);
-    cam.position.z = p.z + 7.8;
+    this._back = THREE.MathUtils.lerp(this._back ?? back, back, Math.min(1, 3 * dt));
+    cam.position.z = p.z + this._back;
 
     if (this.shake > 0) {
       this.shake = Math.max(0, this.shake - dt * 1.8);
@@ -871,10 +894,9 @@ export class Game {
     cam.lookAt(this._tmp);
     if (this.roll) cam.rotateZ(this.roll);
 
-    // Speed sells itself through FOV, not through numbers.
-    const t = (this.speed - this.pace.start) / (this.pace.max - this.pace.start);
-    const base = window.innerHeight > window.innerWidth ? 74 : 58;
-    const wanted = base + t * 10;
+    // Widening alone slows the far road on screen; it is paired with `closer`.
+    const portrait = window.innerHeight > window.innerWidth;
+    const wanted = portrait ? 74 + sense * CHASE.fovPortrait : 58 + sense * CHASE.fov;
     if (Math.abs(cam.fov - wanted) > 0.05) {
       cam.fov += (wanted - cam.fov) * Math.min(1, 3 * dt);
       cam.updateProjectionMatrix();
@@ -1007,7 +1029,10 @@ export class Game {
 
     bendUniforms.uPlayerZ.value = this.player.z;
     this.track.update(this.player.z, this.tier, this.time);
-    this.fizz.update(dt, this.player, this.state === 'running' ? this.speed : 0);
+    const moving = this.state === 'running';
+    this.fizz.update(dt, this.player, moving ? this.speed : 0);
+    this.rush.update(dt, this.player, moving ? this.speed : 0, moving ? this.sense : 0);
+    if (moving) this.sfx.wind(this.sense);
     this.player.setCharge(this.charge / TUNE.maxCharge);
     if (this._clearPanel > 0) {
       this._clearPanel -= dt;
