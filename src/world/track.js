@@ -11,6 +11,9 @@ import { ZONES as ZONE_LIST } from './zones.js';
 
 const VARIANTS = 10;      // pre-built chunk meshes, recycled forever
 const ACTIVE = 8;         // slots alive at once (~380 units of visible road)
+const FORK_VARIANTS = 20; // two branches, each able to fill the road alone
+const FORKLESS = 7;       // of a branch's ten chunks, how many hold no island
+const FORK_EVERY = 5;     // chunks from one island to the next
 const RELAY_EVERY = 3;    // one checkpoint every three chunks (~144 m)
 const POWER_EVERY = 4;    // one power-up every four chunks (~192 m)
 
@@ -38,6 +41,12 @@ function relayEvery(zone) {
  * the moment of the jump is taken away from you entirely — the same failure as
  * a move that outranges its spacing, one axis over.
  */
+/** A donor's road in the host's colours, laid out for the host's gravity. */
+function medleyZone(host, donor, i) {
+  const props = { ...donor.props, padReach: host.props.padReach };
+  return { ...donor, props, ...flavourStep(i, VARIANTS) };
+}
+
 /**
  * One step round the wheel, as a drop-in replacement for a zone's colours.
  * Same roles as a zone's own palette: four flavours, silver, and a bright cap.
@@ -172,6 +181,7 @@ function clearZ(wanted, zStart, features, radius = 9) {
 }
 
 const WAVE_GAP = 3.1;        // seconds between swells
+export const WAVE_NOTICE = 1.15;   // seconds between the warning and the wave
 const WAVE_OVERTAKE = 1.22;  // wave speed relative to the player's
 
 class SwellPool {
@@ -264,7 +274,9 @@ export class Track {
     const donors = zone.props.medley
       ? ZONE_LIST.filter((z) => z.built && z.id !== zone.id && !z.props.flight)
       : null;
-    for (let i = 0; i < VARIANTS; i++) {
+    const forking = !!zone.props.fork;
+    const count = forking ? FORK_VARIANTS : VARIANTS;
+    for (let i = 0; i < count; i++) {
       // A medley chunk borrows the donor's ROAD and MECHANIC, but not its
       // colours. Played raw, the finale was eleven zones' palettes shown in a
       // row — a slideshow of other levels rather than a place of its own. Each
@@ -275,8 +287,8 @@ export class Track {
       // of ten: the branch you take then decides which half of the pool the
       // road ahead is drawn from, so the two sides of a fork are as unlike each
       // other as two zones, for no extra draw calls and no rebuild mid-run.
-      const half = VARIANTS / 2;
-      const branchIndex = zone.props.fork ? (i < half ? 0 : 1) : null;
+      const half = count / 2;
+      const branchIndex = forking ? (i < half ? 0 : 1) : null;
       const branch = branchIndex === null ? null : zone.props.fork.branches[branchIndex];
       const forked = branch
         ? { ...zone, colors: { ...zone.colors, ...branch.colors }, props: { ...zone.props, ...branch.props } }
@@ -286,13 +298,17 @@ export class Track {
       // across all ten it handed every easy variant to branch 0, and one side
       // of every fork was quietly the soft option.
       const rank = branchIndex === null ? i : i % half;
-      const easy = branchIndex === null ? 4 : 2;
+      const easy = branchIndex === null ? 4 : 3;
       const chunk = buildChunk(
         this.rng,
         pickPattern(this.rng, rank < easy ? 0 : 2, forked.props.flight, forked.props.storm),
         this.materials,
-        donors ? { ...donors[i % donors.length], ...flavourStep(i, VARIANTS) } : forked,
+        donors ? medleyZone(zone, donors[i % donors.length], i) : forked,
+        { forks: rank % 10 >= FORKLESS },
       );
+      chunk.forks = chunk.features.some((f) => f.kind === 'fork');
+      const pad = chunk.features.find((f) => f.kind === 'spring');
+      chunk.padLane = pad ? pad.lane : null;
       chunk.branch = branchIndex;
       chunk.easy = rank < easy;
       chunk.group.visible = false;
@@ -332,6 +348,8 @@ export class Track {
     // Which branch of the last fork she is on. Null means she has not reached
     // one yet; the road runs on branch 0 until she does.
     this.branch = null;
+    this.lastFork = 0;
+    this.lastPad = null;
     this.frontZ = CHUNK_LEN; // one chunk of runway behind the start line
     this.finishZ = this.zone && this.zone.length ? -this.zone.length : null;
     for (let i = 0; i < ACTIVE; i++) this._spawn(0);
@@ -342,14 +360,20 @@ export class Track {
     // only that half of the pool is eligible. Before the first fork there is
     // no commitment yet and branch 0 is the main line.
     const branch = this.zone && this.zone.props.fork ? (this.branch ?? 0) : null;
-    const onBranch = (v) => branch === null || v.branch === branch;
-    const pool = this.variants.filter((v) => !v.inUse && onBranch(v) && (tier >= 1 || v.easy));
-    // Falling back to the whole pool would cross branches, which is the one
-    // thing the mechanic cannot allow, so the branch filter survives the
-    // fallback even when the tier filter does not.
-    const relaxed = pool.length ? pool : this.variants.filter((v) => !v.inUse && onBranch(v));
-    const candidates = relaxed.length ? relaxed : this.variants.filter((v) => !v.inUse);
-    return candidates[this.rng.int(0, candidates.length - 1)];
+    const free = this.variants.filter((v) => !v.inUse && (branch === null || v.branch === branch));
+    const forkDue = this.chunkIndex - this.lastFork >= FORK_EVERY;
+    // Each rule narrows the pool only while something is left in it. The
+    // branch filter above is the one that never relaxes.
+    const rules = [
+      (v) => branch === null || v.forks === forkDue,
+      (v) => v.padLane === null || v.padLane !== this.lastPad,
+      (v) => tier >= 1 || v.easy,
+    ];
+    const pool = rules.reduce((kept, rule) => {
+      const next = kept.filter(rule);
+      return next.length ? next : kept;
+    }, free);
+    return pool[this.rng.int(0, pool.length - 1)];
   }
 
   _spawn(tier) {
@@ -365,6 +389,8 @@ export class Track {
     variant.group.position.z = zStart;
 
     const index = this.chunkIndex++;
+    if (variant.forks) this.lastFork = index;
+    if (variant.padLane !== null) this.lastPad = variant.padLane;
     const slot = { variant, zStart, index, obstacles: [], features: [] };
 
     // Skip obstacles on the very first chunk: nobody should die at t=0.
@@ -440,6 +466,39 @@ export class Track {
   }
 
   /**
+   * Rebuilds the road past an island from the branch she took. The chunks
+   * already laid ahead belong to the other one.
+   *
+   * @param {number} index    the branch
+   * @param {number} islandZ  where the island ends
+   * @param {number} tier     difficulty of what replaces them
+   */
+  takeBranch(index, islandZ, tier) {
+    this.branch = index;
+    const kept = this.slots.filter((s) => s.zStart > islandZ);
+    for (const s of this.slots.slice(kept.length)) {
+      s.variant.inUse = false;
+      s.variant.group.visible = false;
+    }
+    const last = kept[kept.length - 1];
+    if (!last) return;
+    const stays = (item) => item.slot <= last.index;
+    this.slots = kept;
+    this.cells = this.cells.filter(stays);
+    this.relays = this.relays.filter(stays);
+    this.powers = this.powers.filter(stays);
+    this.chunkIndex = last.index + 1;
+    this.lastFork = last.index;
+    this.frontZ = last.zStart - CHUNK_LEN;
+    while (this.slots.length < ACTIVE) this._spawn(tier);
+  }
+
+  /** Whether a gate she has to slide under sits where the wave would land. */
+  _slideNear(z) {
+    return this.nearObstacles(z, 9).some((o) => o.type === 'gate');
+  }
+
+  /**
    * @param {number} playerZ  where she is
    * @param {number} speed    her speed, which sets the wave's
    * @param {number} dt
@@ -453,7 +512,14 @@ export class Track {
       // watches come rather than something that appears on top of her.
       this.waves.push({ z: playerZ + 58, done: false });
     }
-    for (const w of this.waves) w.z -= speed * WAVE_OVERTAKE * dt;
+    const reach = speed * (WAVE_OVERTAKE - 1) * WAVE_NOTICE;
+    for (const w of this.waves) {
+      // A jump and a forced slide cannot be asked for at once: the wave keeps
+      // her pace until the gate is behind her.
+      w.held = !w.warned && w.z - playerZ < reach + 0.5
+        && this._slideNear(playerZ - speed * WAVE_NOTICE);
+      w.z -= speed * (w.held ? 1 : WAVE_OVERTAKE) * dt;
+    }
     this.waves = this.waves.filter((w) => w.z > playerZ - 70);
     this.swellPool.update(this.waves);
   }

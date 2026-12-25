@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Track, headY } from '../world/track.js';
+import { Track, headY, WAVE_NOTICE } from '../world/track.js';
 import { Fizz } from '../world/fizz.js';
 import { Rush } from '../world/rush.js';
 import { Player, PLAYER, GRAVITY, JUMP_V } from './player.js';
@@ -7,7 +7,7 @@ import { records } from './records.js';
 import { bendUniforms, hillAt, slopeAt } from '../render/materials.js';
 import { makeRng } from '../core/rng.js';
 import { DEFAULT_ZONE, ZONES } from '../world/zones.js';
-import { RAIL_H, DECK_Y, DIVE_Y } from '../world/layout.js';
+import { LANE_X, RAIL_H, DECK_Y, DIVE_Y } from '../world/layout.js';
 import { PowerState, POWERUPS } from './powerups.js';
 import { TrickChain, SPIN_LADDER } from './tricks.js';
 
@@ -26,6 +26,7 @@ const TUNE = {
   bigAirTime: 0.62,   // seconds aloft before a landing counts as BIG AIR
   hitCharge: -25,
   hitSpeedCut: 0.75,
+  safeTime: 1.2,          // after a hit nothing else can hit her
   hitStun: 0.55,
   // zone verbs
   surfBoost: 1.12,
@@ -149,11 +150,11 @@ export class Game {
    * ahead of time. Rebuilding the visible road at the junction was the other
    * option and it pops, which is worse than arriving.
    */
-  _commitBranch(index) {
+  _commitBranch(index, islandZ) {
     const fork = this.zone.props.fork;
     if (!fork) return;
     const branch = fork.branches[index];
-    this.track.branch = index;
+    this.track.takeBranch(index, islandZ, this.tier);
     this.branchRules = branch.play || {};
     this.pace.max = this.branchRules.maxSpeed ?? this.basePace.max;
     this.hud.toast(branch.label, 'relay');
@@ -171,6 +172,7 @@ export class Game {
     // Same reason: setZone returns early on a replay, so a run started after
     // one that ended on the fast branch would inherit its ceiling and its tax.
     this.branchRules = {};
+    this.safeT = 0;
     if (this.basePace) this.pace = { ...this.basePace };
     this.track.reset();
     this.player.reset();
@@ -235,6 +237,7 @@ export class Game {
   }
 
   _hit() {
+    if (this.safeT > 0) return;
     this.fizz.burst(this.player.x, this.player.y, this.player.z);
     // FIZZ is the shield: the obstacle bursts and you keep your line. This is
     // the one power-up whose value has to be unmistakable the instant it saves
@@ -248,6 +251,7 @@ export class Game {
     this.charge += TUNE.hitCharge;
     this.speed = Math.max(this.pace.start * 0.85, this.speed * TUNE.hitSpeedCut);
     this.player.stunned = TUNE.hitStun;
+    this.safeT = TUNE.safeTime;
     this.run.clean = false;
     this.shake = 0.55;
     // The chain dies unbanked. That is the whole tension of carrying a big one.
@@ -340,9 +344,9 @@ export class Game {
     // skill. So the warning IS the tell — one per wave, timed about a second
     // out, which is a jump's worth of notice.
     for (const w of this.track.waves) {
-      if (w.done || w.warned) continue;
+      if (w.done || w.warned || w.held) continue;
       const closing = this.speed * 0.22;                 // WAVE_OVERTAKE - 1
-      if (w.z - p.z > closing * 1.15) continue;
+      if (w.z - p.z > closing * WAVE_NOTICE) continue;
       w.warned = true;
       this.hud.toast('WAVE — JUMP', 'warn');
       this.sfx.surf();
@@ -428,6 +432,18 @@ export class Game {
    * it costs a chunk of charge, all your speed and your clean run, and hauls
    * you back to the middle lane.
    */
+  /** The lane nearest hers with nothing in it for the next second of road. */
+  _openLane() {
+    const p = this.player;
+    const reach = Math.max(24, this.speed * 1.1);
+    const blocked = (lane) => this.track.nearObstacles(p.z, reach)
+      .some((o) => o.z < p.z + 2 && Math.abs(o.x - LANE_X[lane]) < 1.4)
+      || this.track.nearFeatures(p.z, reach)
+        .some((f) => f.kind === 'hole' && f.lane === lane && f.endZ < p.z);
+    const byDistance = [0, 1, 2].sort((a, b) => Math.abs(a - p.lane) - Math.abs(b - p.lane));
+    return byDistance.find((lane) => !blocked(lane)) ?? p.lane;
+  }
+
   _fall(label) {
     const p = this.player;
     this.charge += TUNE.fallCharge;
@@ -437,8 +453,9 @@ export class Game {
     p.airborne = false;
     p.y = 0;
     p.vy = 0;
-    p.lane = 1;
-    p.x = 0;
+    p.lane = this._openLane();
+    p.x = LANE_X[p.lane];
+    this.safeT = TUNE.safeTime;
     this.run.clean = false;
     this.shake = 0.75;
     this.hud.toast(label, 'warn');
@@ -536,7 +553,7 @@ export class Game {
         // to a branch here would have committed her to a road she never chose
         // and then killed her on the wall in front of it.
         f.done = true;
-        this._commitBranch(p.lane === 0 ? 0 : 1);
+        this._commitBranch(p.lane === 0 ? 0 : 1, f.endZ);
       }
       if (f.kind === 'belt') {
         // Continuous while you stand on it, so the lane you pick is a
@@ -907,6 +924,8 @@ export class Game {
     this.time += dt;
     bendUniforms.uTime.value = this.time;
 
+    this.safeT = Math.max(0, this.safeT - dt);
+    this.player.blinking = this.safeT > 0;
     if (this.state === 'running') {
       this.speed = Math.min(this.pace.max, this.speed + this.pace.ramp * dt);
       const speedRatio = (this.speed - this.pace.start) / (this.pace.max - this.pace.start);

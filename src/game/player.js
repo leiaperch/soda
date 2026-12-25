@@ -182,6 +182,8 @@ export class Player {
     this.shell.visible = false;
     this.root.add(this.shell);
     this.shielded = false;
+    // After a hit: nothing can touch her, and she flickers to say so.
+    this.blinking = false;
 
     /**
      * THE DRINK RING.
@@ -499,6 +501,7 @@ export class Player {
       this.ring.rotation.y = time * 0.6;
     }
 
+    this.tilt.visible = !this.blinking || Math.floor(time * 12) % 2 === 0;
     this.shell.visible = this.shielded;
     if (this.shielded) {
       const wobble = 1 + Math.sin(time * 7) * 0.05;

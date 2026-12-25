@@ -40,6 +40,10 @@ const PATTERNS = [
  * same reason: a swell you cannot see coming, or a rail that starts under a
  * gate, is not difficulty, it is a bug the player blames themselves for.
  */
+// Metres from a pad to its hedge: inside the launch's arc at every speed the
+// zone reaches. A heavier gravity or a faster zone sets its own `padReach`.
+const PAD_REACH = 10.5;
+
 const FEATURES = {
   swell: [
     [{ z: 16 }, { z: 34 }],
@@ -161,10 +165,8 @@ const FEATURES = {
     [{ lane: 2, from: 13, to: 27 }],
     [{ lane: 1, from: 8, to: 20 }, { lane: 0, from: 36, to: 46 }],
   ],
-  // The fork. Most chunks have none, and that is the design rather than
-  // laziness: a junction every 48 m is a lane change with a wall in it, and
-  // the branch you chose needs road to be a branch on. The empty entries are
-  // the stretches where you live with the choice you made.
+  // The fork. Most chunks have none: the branch she chose needs road to be a
+  // branch on. The track decides which chunks carry one (`FORK_EVERY`).
   //
   // The island starts far enough in that you see it from the chunk boundary,
   // and the gates go up nine metres in front of the nose, which at this zone's
@@ -172,7 +174,6 @@ const FEATURES = {
   fork: [
     [{ from: 20, to: 38 }],
     [{ from: 16, to: 34 }],
-    [], [], [],
   ],
 };
 
@@ -182,7 +183,7 @@ function conflicts(o, features) {
     if (f.kind === 'swell') return Math.abs(o.z - f.z) < 5.5;
     // A pad owns the stretch after it in every lane, because the hedge it
     // exists to clear spans all of them.
-    if (f.kind === 'spring') return o.z > f.z - 6 && o.z < f.z + 15;
+    if (f.kind === 'spring') return o.z > f.z - 6 && o.z < f.z + f.reach + 6;
     if (f.kind === 'ring') return o.lane === f.lane && Math.abs(o.z - f.z) < 8;
     // A capper owns its lane for a long way back: you need clear sight of the
     // head to time it, and an obstacle in front of it steals exactly that.
@@ -338,17 +339,20 @@ const DRESSINGS = 3;
  * mesh, the obstacles in `dressings`, one merged set per passage. CELLS and
  * RELAYS are pooled separately since they disappear.
  */
-export function buildChunk(rng, pattern, materials, zone) {
+export function buildChunk(rng, pattern, materials, zone, { forks = false } = {}) {
   const pal = resolvePalette(zone);
   const b = new Builder({ outward: true });
   const flight = !!zone.props.flight;
 
   // In a flight zone the pattern carries its own grid cells and rings; there
   // is no separate feature table because the whole zone is the feature.
-  const kind = flight ? 'ring' : zone.props.feature;
+  const wanted = flight ? 'ring' : zone.props.feature;
+  const kind = wanted === 'fork' && !forks ? null : wanted;
   const features = flight
     ? (pattern.rings || []).map((r) => ({ kind: 'ring', ...r }))
-    : (kind && FEATURES[kind] ? FEATURES[kind][rng.int(0, FEATURES[kind].length - 1)] : []).map((f) => ({ kind, ...f }));
+    : (kind && FEATURES[kind] ? FEATURES[kind][rng.int(0, FEATURES[kind].length - 1)] : []).map((f) => ({
+      kind, ...f, ...(kind === 'spring' ? { reach: zone.props.padReach ?? PAD_REACH } : null),
+    }));
   // The Arcade turns every block into a bumper, so the authored phrases carry
   // straight over and the zone reads as the same track played by other rules.
   // `lift` has to be resolved HERE as well as on the collision record below.
@@ -386,6 +390,13 @@ export function buildChunk(rng, pattern, materials, zone) {
       .filter((o) => !conflicts(o, features))
       .map((o) => (zone.props.bumpers && o.t === 'block' ? { ...o, t: 'bumper' } : o));
 
+  // The bumper chain is what pays for this drain, so a chunk without one is a
+  // chunk the bar cannot survive.
+  if (zone.props.bumpers && !kept.some((o) => o.t === 'bumper')) {
+    if (kept.length) kept[0] = { ...kept[0], t: 'bumper' };
+    else kept.push({ t: 'bumper', lane: 1, z: 24 });
+  }
+
   // Road first, but it has to know the features: on The Docks the gaps are
   // holes in the deck, not markings on it.
   const cells = [];
@@ -418,10 +429,10 @@ export function buildChunk(rng, pattern, materials, zone) {
       continue;
     }
     if (f.kind !== 'spring') continue;
-    for (let lane = 0; lane < 3; lane++) extra.push({ t: 'hedge', lane, z: f.z + 9 });
+    for (let lane = 0; lane < 3; lane++) extra.push({ t: 'hedge', lane, z: f.z + f.reach });
     for (let i = 0; i < 5; i++) {
       const t = i / 4;
-      cells.push({ lane: f.lane, z: -(f.z + 3 + t * 12), y: 1.8 + Math.sin(t * Math.PI) * 3.4 });
+      cells.push({ lane: f.lane, z: -(f.z + 3 + t * f.reach * 1.33), y: 1.8 + Math.sin(t * Math.PI) * 3.4 });
     }
   }
 

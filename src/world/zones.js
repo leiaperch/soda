@@ -337,9 +337,9 @@ export const ZONES = [
       // burns fast enough that ignoring them is not a strategy.
       bumpers: true,
       drain: 1.7,
-      // Twice the usual gap between checkpoints: the bumper chain has to be
-      // what bridges them, otherwise the RELAY does it for you.
-      relayEvery: 6,
+      // One chunk more than the usual gap between checkpoints: the bumper
+      // chain is what bridges it.
+      relayEvery: 4,
       // The Arcade had the Ring's three forms exactly, so the loudest zone in
       // the game was furnished by the tutorial. Its blocks become bumpers, so
       // `crane` is only ever seen where a bumper would be wrong.
@@ -844,6 +844,7 @@ export const ZONES = [
       // Each chunk is a slice of another zone. The Core keeps its own physics
       // — its speed envelope is its identity — and borrows everything else.
       medley: true,
+      padReach: 14.3,
       feature: null,
     },
   },
