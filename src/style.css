@@ -696,7 +696,8 @@ html, body {
   pointer-events: none;
 }
 
-.jelly__text { position: relative; text-shadow: 0 3px 0 rgba(110, 0, 60, 0.85); }
+.jelly__text { position: relative; -webkit-text-stroke: 5px #7a0046; paint-order: stroke fill; text-shadow: 0 3px 0 #7a0046; }
+.jelly--ghost .jelly__text { -webkit-text-stroke-color: #1d3560; text-shadow: 0 3px 0 #1d3560; }
 
 .jelly__spark {
   position: absolute;
