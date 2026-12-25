@@ -1,7 +1,7 @@
 # SODA — note de passation
 
-Mise à jour le 2026-12-24, refonte visuelle « Sous pression » posée sur les 15
-zones. Tout ce qui suit est ce qu'on ne peut pas déduire du code ni de
+Mise à jour le 2026-12-25 : refonte « Sous pression » validée, coursière et
+obstacles refaits, audit du gameplay écrit. Tout ce qui suit est ce qu'on ne peut pas déduire du code ni de
 l'historique git.
 
 ---
@@ -12,16 +12,22 @@ Un monde Y2K de plastique translucide, de chrome et de plaques irisées, rempli
 de soda. Une zone, un parfum : chacune a son liquide, son contenant et sa
 silhouette. Mécaniques, musiques et parcours ne changent pas.
 
-**État : les 15 zones sont faites, commitées en local, pas poussées. Léïa doit
-encore juger la version Y2K.** Elle a validé la zone pilote, puis refusé une
-première extension : « un peu trop candy land et pas assez Y2K ». Ne pas
-revenir aux rayures, bouées, sucettes, agrumes, matelas gonflables et pastels
+**État : les 15 zones sont faites, commitées en local, pas poussées. Léïa a
+validé le décor Y2K** (« le revamp est bien »), après avoir refusé une première
+extension : « un peu trop candy land et pas assez Y2K ». Ne pas revenir aux rayures, bouées, sucettes, agrumes, matelas gonflables et pastels
 laiteux. Comparaison : `shots/avant-apres-y2k.png` (dossier ignoré par git).
 
 - `props.soda: true` active normales sortantes du `Builder`, tenue de la
   coursière (`game/kit.js`), bulles et mousse (`world/fizz.js`).
 - `render/soda.js` porte les matières, dont `chrome` (son propre reflet, cuit
   par zone) et `pearl` (film irisé, teinté par la couleur de la zone).
+- La coursière se construit avec `node tools/build-courier.mjs`, qui écrit
+  `public/models/courier.bin` à partir du squelette `tools/assets/courier-b.fbx`.
+  Couettes simulées dans `game/tails.js`, roues tenues au sol par `footing.js`.
+  Léïa trouvait la précédente « très moche », la nouvelle reste à juger.
+- `world/soda/signals.js` : jaune pour sauter, cyan pour glisser, croix rouge
+  pour changer de voie. Ces couleurs ne servent à rien d'autre sur la route.
+- `world/soda/gadgets.js` : 12 formes communes, trois formes par verbe et par zone.
 - Formes communes dans `world/soda/vessels.js`, un fichier par zone à côté.
 - `zone.bloom` règle le bloom par zone : avec le seuil commun, le plastique
   brillant brûlait 45 % de l'image.
@@ -30,12 +36,19 @@ laiteux. Comparaison : `shots/avant-apres-y2k.png` (dossier ignoré par git).
 
 Contrôles, à relancer après chaque retouche :
 
-- `node tools/audit-hitboxes.mjs` : 45 formes, 0 hors gabarit.
+- `node tools/audit-hitboxes.mjs` : 57 formes, 0 hors gabarit.
 - `node tools/audit-chunks.mjs` : budget de 36 000 triangles par tronçon. The
-  Ring et The Market sont juste dessous.
+  Stack et The Market sont juste dessous.
+- `node tools/audit-gameplay.mjs [parties] [zones]` : quatre robots jouent chaque
+  zone, une ligne de mesures par zone.
 - `node tools/sim-presses.mjs` : sort en erreur si un marteau frappe à distance.
 - Temps d'image : rendre 12 images puis un seul `readPixels`. Un `readPixels`
   par image ajoute environ 20 ms d'attente et donne 28 ms partout.
+
+## Prochaine étape : les corrections de gameplay
+
+`docs/audit-gameplay.md` classe les 15 niveaux (bugs, trop simples, trop durs) et
+propose un ordre. **Rien n'en est appliqué**, Léïa choisit le lot de départ.
 
 ## Où en est le jeu
 
@@ -99,8 +112,8 @@ Déploiement Pages : `gh workflow run pages.yml` (manuel, volontaire).
 
 ## Ce qui reste ouvert dans le code
 
-1. **Les 15 zones refaites restent à juger en jouant.** Vérifiées en simulation
-   et par un parcours automatique complet, ni à la main, ni sur téléphone.
+1. **La nouvelle coursière et les nouveaux obstacles restent à juger en jouant.**
+   Vérifiés en simulation et à l'écran, pas sur téléphone.
 2. **Textes et visuels du store périmés.** `index.html`, le manifeste et
    `store/` parlent encore de ville pastel et de bubblegum, et les captures
    montrent l'ancien décor.
