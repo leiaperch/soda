@@ -22,7 +22,7 @@
 import * as THREE from 'three';
 import { Builder } from '../src/core/builder.js';
 import { buildObstacle } from '../src/world/obstacles.js';
-import { BARRIERS, BLOCKS, GATES } from '../src/world/soda/index.js';
+import { BARRIERS, BLOCKS, GATES, HEDGES, PANELS } from '../src/world/soda/index.js';
 import { OBSTACLE, ALT_Y } from '../src/world/layout.js';
 import { panelSpec } from '../src/world/chunks.js';
 
@@ -61,17 +61,15 @@ const FORMS = [
   ...Object.keys(BARRIERS).map((f) => ({ f, t: 'barrier' })),
   ...Object.keys(GATES).map((f) => ({ f, t: 'gate' })),
   ...Object.keys(BLOCKS).map((f) => ({ f, t: 'block' })),
-  { f: 'hedge', t: 'hedge' }, { f: 'bumper', t: 'bumper' }, { f: 'drift', t: 'drift' },
-  ...[0, 1, 2].map((alt) => ({ f: `panel(alt ${alt})`, t: 'panel', alt, spec: panelSpec(alt) })),
+  ...Object.keys(HEDGES).map((f) => ({ f, t: 'hedge' })), { f: 'bumper', t: 'bumper' }, { f: 'drift', t: 'drift' },
+  ...Object.keys(PANELS).flatMap((f) => [0, 1, 2].map((alt) => ({ f, t: 'panel', alt, spec: panelSpec(alt) }))),
 ];
 
 /** Build one form alone and return the Y span of what it actually drew. */
 function extent(entry) {
   const b = new Builder({ outward: true });
   const spec = entry.spec || OBSTACLE[entry.t];
-  const kit = {};
-  if (entry.t === 'barrier' || entry.t === 'gate' || entry.t === 'block') kit[entry.t] = [entry.f];
-  buildObstacle(b, PAL, { t: entry.t, z: 0, spec }, 0, kit);
+  buildObstacle(b, PAL, { t: entry.t, z: 0, spec }, 0, entry.f);
 
   // Per TRIANGLE, not per vertex. A box wide enough to span the corridor has
   // its corners outside it and no vertex within — a vertex scan calls that

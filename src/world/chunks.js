@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Builder } from '../core/builder.js';
 import { conveyor, resolvePalette } from './props.js';
 import { LANE_X, ALT_Y, FLIGHT_CENTRE, FLOOR_Y, ROAD_HALF, CHUNK_LEN, RAIL_H, DECK_Y, DIVE_Y, OBSTACLE } from './layout.js';
-import { buildObstacle } from './obstacles.js';
+import { buildObstacle, castForms, isDressed } from './obstacles.js';
 import { capperFrame } from './plant.js';
 import { DECOR } from './soda/index.js';
 import { floorSign, forkGates, launchRamp, rail, ringGate, springPad, upperDeck } from './soda/mechanics.js';
@@ -330,10 +330,13 @@ const shade = (color, m) => _c.copy(color).multiplyScalar(m).clone();
 
 // Obstacle shapes live in obstacles.js, one family per zone.
 
+/** Sets of obstacles built per chunk. A run meets the same chunk about three times. */
+const DRESSINGS = 3;
+
 /**
- * Build one recyclable chunk for a zone. Obstacles are baked into the merged
- * mesh because they never disappear; CELLS and RELAYS are pooled separately
- * since they do.
+ * Build one recyclable chunk for a zone: the road and scenery in one merged
+ * mesh, the obstacles in `dressings`, one merged set per passage. CELLS and
+ * RELAYS are pooled separately since they disappear.
  */
 export function buildChunk(rng, pattern, materials, zone) {
   const pal = resolvePalette(zone);
@@ -427,9 +430,9 @@ export function buildChunk(rng, pattern, materials, zone) {
     const f = floorOf(o);
     return f === null ? (o.deck ? DECK_Y : 0) : FLOOR_Y[f];
   };
-  for (const o of [...kept, ...extra]) {
-    buildObstacle(b, pal, { ...o, lift: liftOf(o) }, LANE_X[o.lane], zone.props.obstacleKit);
-  }
+  const placed = [...kept, ...extra].map((o) => ({ ...o, lift: liftOf(o) }));
+  for (const o of placed.filter((p) => !isDressed(p))) buildObstacle(b, pal, o, LANE_X[o.lane]);
+  const dressed = placed.filter(isDressed);
   if (zone.props.floors) {
     // One sign per band, at the FIRST obstacle in it: signing the middle of a
     // band would put the arrow next to the thing it is warning about.
@@ -465,7 +468,17 @@ export function buildChunk(rng, pattern, materials, zone) {
   }
 
   const group = b.toGroup(materials);
-  const obstacles = [...kept, ...extra].map((o) => ({
+  // The same places, other objects: the track shows one set per passage.
+  const dressings = Array.from({ length: DRESSINGS }, (_, turn) => {
+    const d = new Builder({ outward: true });
+    const names = castForms(dressed, zone.props.obstacleKit, turn);
+    dressed.forEach((o, i) => buildObstacle(d, pal, o, LANE_X[o.lane], names[i]));
+    const set = d.toGroup(materials);
+    set.visible = turn === 0;
+    group.add(set);
+    return set;
+  });
+  const obstacles = placed.map((o) => ({
     lane: o.lane,
     z: -o.z,
     type: o.t,
@@ -474,7 +487,7 @@ export function buildChunk(rng, pattern, materials, zone) {
     // lift on top of the spec rather than baked into `base`, because the forms
     // read `base` for their own shape (a gate's clearance) and adding the deck
     // height to it would move the gap, not the gate.
-    lift: liftOf(o),
+    lift: o.lift,
   }));
-  return { group, obstacles, cells, features };
+  return { group, dressings, obstacles, cells, features };
 }

@@ -244,6 +244,7 @@ export const ZONES = [
         barrier: ['cucumber', 'joypad', 'boombox'],
         gate: ['garland', 'array', 'clamshell'],
         block: ['jug', 'player', 'monitors'],
+        hedge: ['hedge', 'terrarium', 'bottlewall'],
       },
       // A glass vault over the track and beds spilling onto the kerb: the
       // silhouette has to change, not just the colour.
@@ -397,7 +398,7 @@ export const ZONES = [
       powers: ['magnet', 'syrup', 'cream'],
       obstacleKit: {
         barrier: ['balloons', 'discs', 'boombox'],
-        gate: ['foil', 'shades', 'array'],
+        gate: ['cablecar', 'shades', 'array'],
         block: ['siphon', 'player', 'monitors'],
       },
       archTint: ['#ff3f9e', '#14d8dc'],
@@ -439,11 +440,8 @@ export const ZONES = [
       // A sealed tube: walls and a ceiling. With no sky and no skyline the
       // only thing left to read is the track, which changes everything.
       powers: ['double', 'magnet', 'static'],
-      // No obstacleKit, on purpose. In a flight zone every obstacle in every
-      // pattern is a `panel` — buildChunk rewrites them all to panelSpec — so
-      // a kit here is read by nothing at all. It used to name three borrowed
-      // forms and made this zone look like it had a family. Its family is the
-      // grid.
+      // In a flight zone buildChunk turns every obstacle into a `panel`.
+      obstacleKit: { panel: ['handheld', 'panel', 'telly', 'tape'] },
       archTint: ['#00e5ff', '#8f6fff'],
       feature: null,
       // The whole zone is the mechanic: a 3x3 grid of lanes and altitudes.

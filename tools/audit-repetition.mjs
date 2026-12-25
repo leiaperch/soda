@@ -20,8 +20,8 @@ Builder.prototype.toGroup = () => {
 };
 console.warn = () => {};
 
-const { BARRIERS, GATES, BLOCKS } = await import('../src/world/soda/index.js');
-for (const family of [BARRIERS, GATES, BLOCKS]) {
+const { BARRIERS, GATES, BLOCKS, PANELS, HEDGES } = await import('../src/world/soda/index.js');
+for (const family of [BARRIERS, GATES, BLOCKS, PANELS, HEDGES]) {
   for (const name of Object.keys(family)) family[name] = (b, pal, x, z) => { built.push({ name, x, z }); };
 }
 const { Game } = await import('../src/game/game.js');
@@ -41,7 +41,7 @@ function run(zone, seed) {
   g.start(zone);
   const slots = new Map();
   for (let i = 0; i < 30 * 240 && g.state === 'running'; i++) {
-    for (const s of g.track.slots) if (!slots.has(s.index)) slots.set(s.index, { variant: g.track.variants.indexOf(s.variant), zStart: s.zStart, forms: s.variant.group.userData.forms, obstacles: s.obstacles, features: s.features });
+    for (const s of g.track.slots) if (!slots.has(s.index)) slots.set(s.index, { variant: g.track.variants.indexOf(s.variant), zStart: s.zStart, forms: s.variant.dressings.find((d) => d.visible).userData.forms, obstacles: s.obstacles, features: s.features });
     g.charge = 80;
     g.update(1 / 30);
   }

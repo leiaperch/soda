@@ -79,15 +79,21 @@ export const heights = {
     },
   },
   gates: {
-    /** A chrome bar, foil balloons above it. */
-    foil(b, pal, x, z, s) {
-      const F = pal.facades, y = s.base + 0.33;
-      const pts = Array.from({ length: 15 }, (_, i) => [x - s.w * 0.52 + (s.w * 1.04 * i) / 14, y, z]);
-      tube(b, pts, 0.27, 12, pal.accentGlow);
-      for (let i = 0; i < 5; i++) {
-        b.puff('chrome', x + (i - 2) * 0.5, y + 0.72 + (i % 2) * 0.34, z, 0.74, 0.86, 0.74, [F[0], F[5], F[1], F[2], F[3]][i], { square: 1, nu: 14, nv: 8 });
-        b.hose('chrome', [[x + (i - 2) * 0.5, y + 0.2, z], [x + (i - 2) * 0.5, y + 0.4 + (i % 2) * 0.34, z]], 0.03, 5, F[4]);
+    /** A cable car passing low over the lane. */
+    cablecar(b, pal, x, z, s) {
+      const F = pal.facades, y = s.base + 1.12, front = z + 0.42;
+      b.puff('gloss', x, y, z, 2.0, 1.16, 0.86, F[1], { square: 0.34, nu: 20, nv: 10 });
+      b.puff('chrome', x, y - 0.4, z, 2.08, 0.2, 0.92, WHITE, { square: 0.3, nu: 18, nv: 5 });
+      b.puff('gloss', x, y + 0.56, z, 1.7, 0.2, 0.74, F[4], { square: 0.4, nu: 16, nv: 5 });
+      for (const dx of [-0.6, 0, 0.6]) {
+        b.puff('gloss', x + dx, y + 0.13, front - 0.04, 0.54, 0.56, 0.14, shade(F[0], 0.12), { square: 0.26, nu: 12, nv: 6 });
+        b.box('emissive', x + dx, y - 0.02, front + 0.035, 0.4, 0.3, 0.02, F[2]);
       }
+      // The arm, its two pulleys and the cable they ride.
+      const top = s.base + s.h;
+      b.hose('chrome', [[x, y + 0.6, z], [x, y + 0.8, z], [x + 0.16, top - 0.16, z]], 0.075, 8, WHITE);
+      b.hose('gloss', [[x - 1.5, top - 0.02, z], [x, top - 0.06, z], [x + 1.5, top - 0.02, z]], 0.05, 6, shade(F[0], 0.3));
+      for (const dx of [-0.14, 0.44]) b.lathe('chrome', x + dx, top - 0.2, z - 0.09, [[0, 0], [0.15, 0], [0.11, 0.09], [0.15, 0.18], [0, 0.18]], 12, F[5], { axis: 'x' });
     },
   },
   blocks: {

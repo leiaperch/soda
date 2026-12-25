@@ -131,16 +131,11 @@ export function hedge(b, pal, x, z, s) {
   }
 }
 
-/** A tile that closes one cell of the flight grid: a clear block, lit cross. */
+/** A tile that closes one cell of the flight grid: a clear block. */
 export function panel(b, pal, x, z, s) {
   const y = s.base + s.h / 2;
   b.puff('gel', x, y, z, s.w, s.h, s.d, shade(pal.accent, 1).lerp(WHITE, 0.3), { square: 0.2, nu: 20, nv: 10 });
   b.puff('gloss', x, y, z, s.w * 0.88, s.h * 0.84, s.d * 0.7, pal.accentGlow, { square: 0.24, nu: 18, nv: 8 });
-  for (const k of [-1, 1]) {
-    b.at(x, y, z + s.d * 0.4);
-    b.quad('emissive', [-0.62, k * 0.35, 0], [-0.44, k * 0.53, 0], [0.62, -k * 0.35, 0], [0.44, -k * 0.53, 0], WHITE);
-    b.pop();
-  }
 }
 
 /** The pinball bumper: a plasma globe on a sprung ring. */

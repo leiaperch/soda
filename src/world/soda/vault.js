@@ -1,4 +1,5 @@
 import { shade, WHITE, hoop, ball, circle } from './vessels.js';
+import { dial, speaker } from './gadgets.js';
 
 /** THE VAULT. Blueberry, from inside the straw. The zone is flown, so nothing here is a floor. */
 
@@ -42,5 +43,43 @@ export const vault = {
       ball(b, s * rng.range(22, 30), rng.range(-4, 12), -rng.range(4, 20), 6, [F[(k + 1) % 4]]);
       ball(b, s * rng.range(34, 46), rng.range(-6, 16), -rng.range(26, 44), 10, [F[(k + 2) % 4]]);
     }
+  },
+
+  // Each closes one cell of the grid, 2.4 by 1.5 m. The middle is left to the cross.
+  panels: {
+    /** A handheld console: pad on the left, four keys on the right. */
+    handheld(b, pal, x, z, s) {
+      const F = pal.facades, y = s.base + s.h / 2, front = z + 0.32;
+      b.puff('gloss', x, y, z, 2.26, 1.3, 0.62, F[2], { square: 0.42, nu: 22, nv: 10 });
+      b.puff('chrome', x, y, z + 0.08, 1.16, 1.12, 0.56, WHITE, { square: 0.2, nu: 14, nv: 6 });
+      b.box('gloss', x - 0.82, y - 0.02, front, 0.42, 0.14, 0.12, shade(F[0], 0.14));
+      b.box('gloss', x - 0.82, y - 0.16, front, 0.14, 0.42, 0.125, shade(F[0], 0.14));
+      for (const [i, [dx, dy]] of [[0, 0.17], [0.17, 0], [0, -0.17], [-0.17, 0]].entries()) {
+        b.puff('emissive', x + 0.82 + dx, y + 0.05 + dy, front + 0.02, 0.15, 0.15, 0.12, F[i % 4], { square: 1, nu: 8, nv: 4 });
+      }
+      for (const k of [-1, 1]) for (let i = 0; i < 3; i++) b.box('gloss', x + k * 0.82, y - 0.5 + i * 0.07, front - 0.04, 0.3, 0.03, 0.08, shade(F[0], 0.14));
+    },
+    /** A portable television: speaker, two dials, handle. */
+    telly(b, pal, x, z, s) {
+      const F = pal.facades, y = s.base + s.h / 2, front = z + 0.34;
+      b.puff('gel', x, y - 0.04, z, 2.26, 1.24, 0.66, F[1], { square: 0.22, nu: 20, nv: 8 });
+      b.puff('gloss', x, y - 0.04, z - 0.04, 2.0, 1.04, 0.56, shade(F[1], 0.4), { square: 0.26, nu: 14, nv: 6 });
+      b.puff('chrome', x - 0.12, y - 0.04, z + 0.1, 1.42, 1.06, 0.52, WHITE, { square: 0.24, nu: 14, nv: 6 });
+      speaker(b, x + 0.85, y - 0.32, front, 0.2, F[3]);
+      for (const dy of [0.02, 0.32]) dial(b, 'chrome', x + 0.85, y + dy, front, [[0.13, 0], [0.12, 0.08], [0, 0.09]], F[5], 12);
+      b.hose('chrome', [[x - 0.7, y + 0.52, z], [x - 0.62, y + 0.68, z], [x + 0.62, y + 0.68, z], [x + 0.7, y + 0.52, z]], 0.045, 7, WHITE);
+    },
+    /** A cassette, face on: two reels, a striped label. */
+    tape(b, pal, x, z, s) {
+      const F = pal.facades, y = s.base + s.h / 2, front = z + 0.24;
+      b.puff('gloss', x, y, z, 2.28, 1.36, 0.46, F[0], { square: 0.14, nu: 20, nv: 8 });
+      b.puff('pearl', x, y + 0.1, z + 0.04, 2.0, 0.96, 0.46, WHITE, { square: 0.16, nu: 16, nv: 6 });
+      b.box('gloss', x, y + 0.36, front + 0.035, 1.86, 0.1, 0.03, F[1]);
+      for (const k of [-1, 1]) {
+        dial(b, 'gloss', x + k * 0.72, y, front + 0.045, [[0.27, 0], [0.24, 0.03], [0.14, 0.03]], shade(F[0], 0.14), 18);
+        dial(b, 'emissive', x + k * 0.72, y, front + 0.05, [[0.14, 0.03], [0, 0.03]], F[2], 6);
+      }
+      b.puff('gloss', x, y - 0.55, z + 0.08, 1.4, 0.22, 0.44, shade(F[0], 0.5), { square: 0.2, nu: 14, nv: 5 });
+    },
   },
 };

@@ -357,6 +357,8 @@ export class Track {
     if (!variant) return;
     variant.inUse = true;
     variant.group.visible = true;
+    variant.passes = (variant.passes ?? -1) + 1;
+    variant.dressings.forEach((set, i) => { set.visible = i === variant.passes % variant.dressings.length; });
 
     const zStart = this.frontZ;
     this.frontZ -= CHUNK_LEN;

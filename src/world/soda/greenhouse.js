@@ -115,4 +115,26 @@ export const greenhouse = {
       jug(b, x - 0.12, 0.1, z, H, pal, 2);
     },
   },
+  // Three abreast make one wall, so each fills its lane from side to side.
+  hedges: {
+    /** A planted tank: chrome edges, clear walls, sprigs in the drink. */
+    terrarium(b, pal, x, z, s) {
+      const F = pal.facades, w = s.w - 0.04, d = s.d * 0.8, h = s.h - 0.5;
+      b.puff('gloss', x, 0.22, z, w, 0.44, d, shade(F[3], 0.5), { square: 0.12, nu: 14, nv: 5 });
+      b.puff('gel', x, h / 2 + 0.36, z, w * 0.98, h, d * 0.96, F[1], { square: 0.08, nu: 16, nv: 8 });
+      b.puff('pearl', x, 0.62, z, w * 0.9, 0.7, d * 0.84, F[0], { square: 0.5, nu: 14, nv: 6 });
+      for (const [i, dx] of [-0.75, 0.05, 0.8].entries()) sprig(b, x + dx, 0.7, z + 0.1 - (i % 2) * 0.35, 1.5 + (i % 2) * 0.35, i % 2 ? F[1] : F[0], F[3], i * 1.9);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        b.hose('chrome', [[x + sx * w * 0.485, 0.3, z + sz * d * 0.47], [x + sx * w * 0.485, s.h - 0.2, z + sz * d * 0.47]], 0.07, 6, WHITE);
+      }
+      b.puff('chrome', x, s.h - 0.2, z, w, 0.3, d, WHITE, { square: 0.14, nu: 14, nv: 5 });
+    },
+    /** A crate of tall bottles, shoulder to shoulder. */
+    bottlewall(b, pal, x, z, s) {
+      const F = pal.facades;
+      b.puff('gloss', x, 0.45, z, s.w - 0.04, 0.9, s.d * 0.84, F[3], { square: 0.14, nu: 16, nv: 6 });
+      for (const y of [0.3, 0.62]) b.box('gloss', x, y, z + s.d * 0.425, s.w * 0.84, 0.12, 0.05, shade(F[3], 0.3));
+      for (const [i, dx] of [-0.87, 0, 0.87].entries()) bottle(b, x + dx, 0.3, z + 0.3, s.h * 0.94, F[i], { fill: 0.68, label: F[4], seg: 12 });
+    },
+  },
 };

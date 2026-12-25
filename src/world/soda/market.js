@@ -1,9 +1,11 @@
 import { LANE_X, ROAD_HALF } from '../layout.js';
 import {
-  shade, WHITE, LAKE_Y, lake, ribbon, pipeline, tube, hoop, cup, monitor, ball, foamRaft, crownCap,
+  shade, WHITE, LAKE_Y, lake, ribbon, pipeline, tube, hoop, cup, monitor, ball, foamRaft, crownCap, disc, cellTower,
+  waxLamp,
 } from './vessels.js';
+import { speaker } from './gadgets.js';
 
-/** THE NIGHT MARKET. Cherry cola after dark; its containers are the clear tumbler and the machine that fills it. */
+/** THE NIGHT MARKET. Cherry cola after dark; its containers are the clear tumbler and, in the road only, the machine that fills it. */
 
 /** A small can, cheap enough to line a machine with. */
 function canlet(b, x, y, z, h, color) {
@@ -39,6 +41,81 @@ function kiosk(b, pal, k) {
   cup(b, 0, 1.4, 0.35, 1.1, F[(k + 1) % 4], { seg: 9, lid: false, pipe: F[5] });
 }
 
+/** A lit sign over a stall. */
+function sign(b, y, w, body, light) {
+  b.puff('gloss', 0, y, 0.75, w, 0.8, 0.3, shade(body, 0.3), { square: 0.3, nu: 14, nv: 5 });
+  b.box('emissive', 0, y - 0.22, 0.92, w * 0.82, 0.12, 0.03, light);
+  b.box('emissive', 0, y + 0.1, 0.92, w * 0.5, 0.12, 0.03, light);
+}
+
+/** A record stall: discs in the window, a rack of cases under them. */
+function discStall(b, pal, k) {
+  const F = pal.facades;
+  b.puff('gloss', 0, 2.3, -0.3, 4.6, 4.6, 1.5, shade(F[k % 4], 0.45), { square: 0.14, nu: 14, nv: 6 });
+  for (let i = 0; i < 6; i++) disc(b, (i % 3 - 1) * 1.4, 2.0 + Math.floor(i / 3) * 1.35, 0.56, 0.6, F[(k + i) % 4], { seg: 14 });
+  for (let i = 0; i < 11; i++) b.box('gloss', -1.9 + i * 0.38, 0.45, 0.62, 0.3, 0.72, 0.5, F[(k + i * 2) % 6]);
+  sign(b, 4.75, 4.2, F[(k + 1) % 4], pal.accentGlow);
+}
+
+/** A photo booth: curtain on a rail, portrait screen, a strip of prints. */
+function photoBooth(b, pal, k) {
+  const F = pal.facades;
+  b.puff('gloss', 0, 2.4, -0.2, 4.4, 4.8, 2.2, F[k % 4], { square: 0.16, nu: 16, nv: 6 });
+  b.puff('gloss', 0.95, 2.1, 0.86, 1.9, 3.6, 0.3, shade(F[k % 4], 0.12), { square: 0.12, nu: 12, nv: 5 });
+  b.hose('chrome', [[-0.1, 3.95, 1.1], [1, 3.95, 1.1], [2.05, 3.95, 1.1]], 0.06, 6, WHITE);
+  for (let i = 0; i < 6; i++) b.hose('gloss', [[0.1 + i * 0.27, 3.9, 1.1], [0.12 + i * 0.27, 2.6, 1.14], [0.06 + i * 0.27, 1.2, 1.1]], 0.16, 6, F[(k + 1) % 4]);
+  b.puff('chrome', -1.15, 2.9, 0.86, 1.6, 1.9, 0.3, WHITE, { square: 0.18, nu: 12, nv: 5 });
+  b.box('emissive', -1.15, 2.2, 1.02, 1.2, 1.4, 0.03, shade(pal.accent, 0.8));
+  b.puff('gloss', -1.15, 2.95, 1.04, 0.5, 0.6, 0.06, shade(F[0], 0.2), { square: 0.9, nu: 10, nv: 6 });
+  b.puff('gloss', -1.15, 2.36, 1.04, 0.86, 0.44, 0.06, shade(F[0], 0.2), { square: 0.7, nu: 10, nv: 5 });
+  for (let i = 0; i < 4; i++) b.box('emissive', -1.95 + i * 0.44, 0.9, 0.94, 0.36, 0.5, 0.03, F[(k + i) % 4]);
+  sign(b, 4.9, 3.8, F[(k + 2) % 4], pal.accentGlow);
+}
+
+/** A phone stall: flip phones open on a lit wall. */
+function phoneStall(b, pal, k) {
+  const F = pal.facades;
+  b.puff('chrome', 0, 2.2, -0.4, 5, 4.4, 1.2, F[4], { square: 0.12, nu: 14, nv: 6 });
+  b.puff('gloss', 0, 0.55, 0.35, 5.1, 1.1, 1.2, shade(F[(k + 1) % 4], 0.6), { square: 0.2, nu: 14, nv: 5 });
+  for (let i = 0; i < 5; i++) {
+    const x = (i - 2) * 0.94, c = F[(k + i) % 4];
+    b.puff('gloss', x, 3.1, 0.3, 0.7, 1.1, 0.24, c, { square: 0.3, nu: 10, nv: 5 });
+    b.puff('gloss', x, 1.95, 0.36, 0.7, 1.1, 0.24, c, { square: 0.3, nu: 10, nv: 5 });
+    b.box('emissive', x, 2.76, 0.43, 0.5, 0.68, 0.02, i % 2 ? pal.accent : F[5]);
+    for (let r = 0; r < 3; r++) b.box('emissive', x, 1.6 + r * 0.24, 0.49, 0.44, 0.1, 0.02, WHITE);
+  }
+  sign(b, 4.55, 4.4, F[(k + 3) % 4], pal.accentGlow);
+}
+
+/** A sound system: two stacks and a deck between them. */
+function soundStall(b, pal, k) {
+  const F = pal.facades;
+  for (const s of [-1, 1]) {
+    b.puff('gloss', s * 1.65, 2.6, 0, 1.7, 5.2, 1.4, shade(F[(k + 1) % 4], 0.55), { square: 0.14, nu: 14, nv: 6 });
+    for (const [y, r] of [[1.0, 0.72], [2.6, 0.72], [4.1, 0.5]]) speaker(b, s * 1.65, y, 0.72, r, F[k % 4], 14);
+  }
+  b.puff('chrome', 0, 1.2, 0.2, 1.7, 0.3, 1.4, WHITE, { square: 0.2, nu: 12, nv: 5 });
+  b.puff('gloss', 0, 0.6, 0.2, 1.5, 1.2, 1.1, F[k % 4], { square: 0.2, nu: 12, nv: 5 });
+  for (let i = 0; i < 5; i++) b.box('emissive', -0.56 + i * 0.28, 1.9, 0, 0.18, 0.5 + 1.1 * Math.abs(Math.sin(i * 1.7 + k)), 0.06, F[i % 2 ? 5 : k % 4]);
+}
+
+const STALLS = [kiosk, discStall, soundStall, photoBooth, phoneStall];
+
+/** What stands behind a stall, by turns. */
+const BACKS = [
+  (b, x, z, h, F, k) => cup(b, x, -0.4, z, h, F[k % 4], { pipe: F[5], seg: 12 }),
+  (b, x, z, h, F, k) => cellTower(b, x, -0.4, z, h * 0.17, 4, F, k, { seg: 10 }),
+  (b, x, z, h, F, k) => waxLamp(b, x, -0.4, z, h, F[k % 4], F[(k + 2) % 4], { seg: 12 }),
+];
+
+/** A flip phone the size of a building, open. */
+function phoneTower(b, h, body, screen) {
+  const half = h / 2, w = h * 0.46;
+  for (const i of [0, 1]) b.puff('gloss', 0, half * (i + 0.5), 0, w, half * 0.97, w * 0.3, shade(body, i ? 1 : 0.7), { square: 0.26, nu: 14, nv: 6 });
+  b.box('emissive', 0, half * 1.18, w * 0.15, w * 0.72, half * 0.62, 0.1, screen);
+  for (let i = 0; i < 12; i++) b.box('emissive', (i % 3 - 1) * w * 0.26, half * (0.16 + Math.floor(i / 3) * 0.17), w * 0.15, w * 0.17, half * 0.08, 0.1, WHITE);
+}
+
 export const market = {
   build(b, pal, rng, { L }) {
     const F = pal.facades;
@@ -53,20 +130,21 @@ export const market = {
         b.puff('gloss', s * (ROAD_HALF + 5.2), -0.7, -(z + 3), 7.4, 1.3, 5.9, z % 12 ? shade(pal.kerb, 0.5) : shade(pal.kerb, 0.35), { square: 0.22, nu: 10, nv: 4 });
       }
     }
-    const k = rng.int(0, 3);
+    const k = rng.int(0, 3), first = rng.int(0, STALLS.length - 1);
     for (const s of [-1, 1]) {
       const zs = s < 0 ? [5, 17, 29, 41] : [1, 13, 24, 36];
       const face = -s * 0.85;
       for (const [i, z] of zs.entries()) {
         b.at(s * (ROAD_HALF + 4.6), -0.1, -z, face);
-        if ((i + k) % 2) kiosk(b, pal, k + i);
-        else machine(b, 3.4, 5.6, 2.0, F[(k + i) % 4], pal, k + i);
+        // Two sides, four stalls each, five kinds: no kind twice on a side.
+        STALLS[(first + i + (s < 0 ? 0 : 2)) % STALLS.length](b, pal, k + i);
         b.pop();
-        cup(b, s * (ROAD_HALF + rng.range(9.5, 11.5)), -0.4, -z - 5.5, rng.range(8, 11), F[(k + i + 1) % 4], { pipe: F[5], seg: 12 });
+        BACKS[(first + i + (s < 0 ? 0 : 1)) % BACKS.length](b, s * (ROAD_HALF + rng.range(9.5, 11.5)), -z - 5.5, rng.range(8, 11), F, k + i + 1);
       }
       cup(b, s * rng.range(27, 32), LAKE_Y - 1, -rng.range(6, 16), rng.range(20, 25), F[(k + 1) % 4], { pipe: F[3], seg: 12 });
       b.at(s * rng.range(25, 28), LAKE_Y, -rng.range(30, 38), -s * 0.5);
-      machine(b, 9, 16, 5, F[(k + 2) % 4], pal, k + 1, { rows: 4 });
+      if ((first + (s < 0 ? 0 : 1)) % 2) phoneTower(b, 17, F[(k + 2) % 4], pal.accent);
+      else for (const [y, r] of [[6, 5.2], [14.5, 3.6]]) disc(b, 0, y, 0, r, F[(k + (r > 4 ? 2 : 0)) % 4], { seg: 22 });
       b.pop();
       cup(b, s * rng.range(50, 58), LAKE_Y - 2, -rng.range(28, 40), rng.range(30, 38), F[(k + 3) % 4], { pipe: F[5], seg: 12 });
       foamRaft(b, rng, s * (ROAD_HALF + 0.7), -rng.range(8, 40), 0.5);

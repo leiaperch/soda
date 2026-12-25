@@ -6,7 +6,7 @@ import { shade, WHITE, disc, monitor, tube, circle } from './vessels.js';
  */
 
 /** A round face turned to her: rings of `[radius, z offset]`, outside in. */
-function dial(b, key, x, y, z, rings, color, seg = 18) {
+export function dial(b, key, x, y, z, rings, color, seg = 18) {
   b.sheet(key, rings.map(([r, dz]) => Array.from({ length: seg + 1 }, (_, i) => {
     const a = (i / seg) * Math.PI * 2;
     return [[x + Math.cos(a) * r, y + Math.sin(a) * r, z + dz], [Math.cos(a) * 0.35, Math.sin(a) * 0.35, 1], color];
@@ -14,11 +14,11 @@ function dial(b, key, x, y, z, rings, color, seg = 18) {
 }
 
 /** A loudspeaker: chrome rim, dark cone, polished cap, a lit ring. */
-function speaker(b, x, y, z, r, light) {
-  dial(b, 'chrome', x, y, z, [[r, 0], [r * 0.96, 0.05], [r * 0.82, 0.05], [r * 0.8, 0]], WHITE);
-  dial(b, 'emissive', x, y, z, [[r * 0.8, 0.02], [r * 0.73, 0.015]], light);
-  dial(b, 'gloss', x, y, z, [[r * 0.73, 0.015], [r * 0.3, -0.05]], shade(light, 0.16));
-  dial(b, 'chrome', x, y, z, [[r * 0.32, 0], [r * 0.2, 0.06], [0, 0.08]], light);
+export function speaker(b, x, y, z, r, light, seg = 18) {
+  dial(b, 'chrome', x, y, z, [[r, 0], [r * 0.96, 0.05], [r * 0.82, 0.05], [r * 0.8, 0]], WHITE, seg);
+  dial(b, 'emissive', x, y, z, [[r * 0.8, 0.02], [r * 0.73, 0.015]], light, seg);
+  dial(b, 'gloss', x, y, z, [[r * 0.73, 0.015], [r * 0.3, -0.05]], shade(light, 0.16), seg);
+  dial(b, 'chrome', x, y, z, [[r * 0.32, 0], [r * 0.2, 0.06], [0, 0.08]], light, seg);
 }
 
 const barriers = {
