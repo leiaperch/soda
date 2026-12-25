@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Builder } from '../core/builder.js';
 import { conveyor, resolvePalette } from './props.js';
-import { LANE_X, ALT_Y, FLOOR_Y, ROAD_HALF, CHUNK_LEN, RAIL_H, DECK_Y, DIVE_Y, OBSTACLE } from './layout.js';
+import { LANE_X, ALT_Y, FLIGHT_CENTRE, FLOOR_Y, ROAD_HALF, CHUNK_LEN, RAIL_H, DECK_Y, DIVE_Y, OBSTACLE } from './layout.js';
 import { buildObstacle } from './obstacles.js';
 import { capperFrame } from './plant.js';
 import { DECOR } from './soda/index.js';
@@ -391,7 +391,7 @@ export function buildChunk(rng, pattern, materials, zone) {
       cells.push({
         lane: row.lane,
         z: -(row.z + i * 2.6),
-        y: row.alt !== undefined ? ALT_Y[row.alt] + 0.6 : undefined,
+        y: row.alt !== undefined ? ALT_Y[row.alt] + FLIGHT_CENTRE : undefined,
       });
     }
   }

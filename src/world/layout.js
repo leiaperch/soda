@@ -15,6 +15,8 @@ export const LANE_X = [-2.6, 0, 2.6];
 // just a lower patch of sky: you could not drop, roll, and take off again,
 // which is the one thing a flight zone should let you do.
 export const ALT_Y = [0, 2.2, 4.0];
+/** Middle of a flight slot above its altitude: hoops, cells and her body share it. */
+export const FLIGHT_CENTRE = 0.6;
 /**
  * THE STACK: three real roads, one over the other.
  *

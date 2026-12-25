@@ -1,4 +1,4 @@
-import { RAIL_H, DECK_Y, ROAD_HALF, LANE_X, CHUNK_LEN, FLOOR_Y } from './../layout.js';
+import { RAIL_H, DECK_Y, ROAD_HALF, LANE_X, CHUNK_LEN, FLOOR_Y, FLIGHT_CENTRE } from './../layout.js';
 import {
   shade, WHITE, FOAM, PROFILES, vessel, ribbon, pipeline, tube, hoop, plasma, ball, bottle, crownCap, leaf,
   circle,
@@ -63,7 +63,7 @@ export function springPad(b, pal, x, z) {
 /** A ring to pass through. `altY` puts it on a flight cell. */
 export function ringGate(b, pal, x, z, mode, altY = null) {
   const flying = altY !== null, high = mode === 'high';
-  const cy = flying ? altY + 0.6 : (high ? 2.5 : 0.95);
+  const cy = flying ? altY + FLIGHT_CENTRE : (high ? 2.5 : 0.95);
   const r = flying ? 1.05 : (high ? 1.15 : 0.85);
   const tint = flying || high ? pal.accentGlow : pal.edge;
   hoop(b, x, cy, z, r + 0.12, 0.17, tint, { up: true, joints: 10, seg: 8, n: 30 });
@@ -138,8 +138,7 @@ export function panel(b, pal, x, z, s) {
   b.puff('gloss', x, y, z, s.w * 0.88, s.h * 0.84, s.d * 0.7, pal.accentGlow, { square: 0.24, nu: 18, nv: 8 });
   for (const k of [-1, 1]) {
     b.at(x, y, z + s.d * 0.4);
-    b.quad('emissive', [-0.62, k * 0.44 - 0.09, 0], [-0.44, k * 0.44 + 0.09, 0], [0.62, -k * 0.44 + 0.09, 0],
-      [0.44, -k * 0.44 - 0.09, 0], WHITE);
+    b.quad('emissive', [-0.62, k * 0.35, 0], [-0.44, k * 0.53, 0], [0.62, -k * 0.35, 0], [0.44, -k * 0.53, 0], WHITE);
     b.pop();
   }
 }
