@@ -77,7 +77,7 @@ Correction : décaler la vague tant qu'un portique est dans la voie du joueur.
 - **The Market.** Quatrième niveau, et déjà le rythme le plus élevé des niveaux au sol (87 actions par minute). Le robot parfait se cogne aussi, à la sortie des rails. Proposition : dégager 8 m après chaque rail et réduire la densité au début.
 - **The Bottling Plant.** Seulement 38 % des parties finies. Glisser passe toujours sous un marteau, donc aucun n'est injuste. C'est la charge qui manque au relais (57 sur 100 en moyenne). Proposition : plus de cellules entre les marteaux.
 - **The Sugar Flats.** Les collines ne changent que la vitesse, et rien ne le montre. Proposition : des cellules au sommet et une accélération visible en descente.
-- **Obstacles.** Ils avaient les couleurs du décor. C'est corrigé : barre jaune pour sauter, flèches cyan pour glisser, croix rouge pour changer de voie.
+- **Obstacles.** Ils avaient les couleurs du décor. Chaque niveau a maintenant ses objets du quotidien, reconnaissables à leur silhouette et peints à leurs propres couleurs. Les panneaux de couleur essayés entre-temps sont retirés.
 
 ## La répétition
 

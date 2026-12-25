@@ -19,15 +19,25 @@ extension : « un peu trop candy land et pas assez Y2K ». Ne pas revenir aux ra
 laiteux. Comparaison : `shots/avant-apres-y2k.png` (dossier ignoré par git).
 
 - `props.soda: true` active normales sortantes du `Builder`, tenue de la
-  coursière (`game/kit.js`), bulles et mousse (`world/fizz.js`).
+  coursière (`game/kit.js`), bulles d'ambiance (`world/fizz.js`).
 - `render/soda.js` porte les matières, dont `chrome` (son propre reflet, cuit
   par zone) et `pearl` (film irisé, teinté par la couleur de la zone).
 - La coursière se construit avec `node tools/build-courier.mjs`, qui écrit
   `public/models/courier.bin` à partir du squelette `tools/assets/courier-b.fbx`.
   Couettes simulées dans `game/tails.js`, roues tenues au sol par `footing.js`.
   Léïa trouvait la précédente « très moche », la nouvelle reste à juger.
-- `world/soda/signals.js` : jaune pour sauter, cyan pour glisser, croix rouge
-  pour changer de voie. Ces couleurs ne servent à rien d'autre sur la route.
+- Aucun panneau ni code couleur sur les obstacles : Léïa a refusé les barres,
+  flèches et croix (« dégueulasse »). Un obstacle se reconnaît à sa forme : bas
+  pour sauter, en l'air pour glisser, haut pour contourner.
+- `world/soda/objects.js` : un objet du quotidien par zone et par verbe, à ses
+  propres couleurs (canette, cabine, pompe à essence). Les
+  boîtes `b.box` partent du bas, les `b.puff` du centre.
+- `world/effects.js` et `render/sprites.js` : bulle FIZZ, ouverture de la canette,
+  éclatement, choc, aspiration et un effet par boisson. Tout passe par un seul
+  maillage de 230 sprites. Route claire : un effet pâle ou additif y disparaît,
+  chaque sprite porte donc une couleur saturée et un bord foncé.
+- `Track.shatter` replie les sommets de l'obstacle éclaté, `#mend` les remet au
+  recyclage du tronçon.
 - `world/soda/gadgets.js` : 12 formes communes, trois formes par verbe et par zone.
 - `world/obstacles.js`, `castForms` : chaque tronçon a trois habillages
   (`DRESSINGS`, `world/chunks.js`), changés à chaque passage. Les places et les
@@ -63,9 +73,9 @@ Les cinq bugs de l'audit et les neuf mécanismes sont dans le code, commités en
 - `src/world/movers.js` porte les caisses et l'inondation. `raftX()` sert au dessin et à la collision.
 - Les caisses sont amarrées au bord d'arrivée : centrées, elles créaient une bande de vitesses où sauter au bord faisait tomber.
 - Pas d'obstacle à sauter juste après un trou des Docks : la gravité y est faible et le saut retombe dans le trou suivant.
-- Les signaux au sol des rafales sont blancs sur noir, parce que jaune, cyan et rouge sont réservés aux gestes.
+- Les signaux au sol des rafales sont blancs sur noir.
 
-Prochaine étape : le retour de Léïa après avoir joué, surtout sur The Docks, The Vault et la fréquence de la canette. Ensuite, les textes et captures du store. The Greenhouse et The Vault se finissent encore une fois sur deux sans jouer.
+Prochaine étape : le retour de Léïa après avoir joué, d'abord sur les objets et les effets refaits, puis sur The Docks, The Vault et la fréquence de la canette. Ensuite, les textes et captures du store. The Greenhouse et The Vault se finissent encore une fois sur deux sans jouer.
 
 ## Où en est le jeu
 
