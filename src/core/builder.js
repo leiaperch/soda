@@ -320,6 +320,11 @@ export class Builder {
     return this;
   }
 
+  /** Vertices emitted so far, by material key. */
+  tally() {
+    return new Map([...this._buckets].map(([key, b]) => [key, b.pos.length / 3]));
+  }
+
   /** Build one merged Mesh per material key and parent them to a Group. */
   toGroup(materials) {
     const group = new THREE.Group();
@@ -333,6 +338,7 @@ export class Builder {
       if (material.userData.liquid) g.setAttribute('drink', new THREE.Float32BufferAttribute(b.drink, 2));
       g.computeBoundingSphere();
       const mesh = new THREE.Mesh(g, material);
+      mesh.name = key;
       mesh.frustumCulled = false; // the bend shader moves verts far from their bounds
       mesh.matrixAutoUpdate = false;
       group.add(mesh);

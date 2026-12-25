@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Track, headY, WAVE_NOTICE } from '../world/track.js';
 import { Fizz } from '../world/fizz.js';
+import { Effects } from '../world/effects.js';
 import { Surge } from './surge.js';
 import { Can } from './can.js';
 import { Rush } from '../world/rush.js';
@@ -102,6 +103,7 @@ export class Game {
     this.track = new Track(stage.scene, stage.materials, this.rng);
     this.player = new Player(stage.scene, stage.materials);
     this.fizz = new Fizz(stage.scene, stage.materials);
+    this.effects = new Effects(stage.scene, this.player);
     this.rush = new Rush(stage.scene, stage.materials);
     this.state = 'title';
     this.time = 0;
@@ -215,6 +217,7 @@ export class Game {
     this.lastBump = -99;
     this.taught = new Set();
     this.power.reset();
+    this.effects.reset();
     this.tricks.reset();
     this.airSpins = 0;
     this._lastSpin = -99;
@@ -265,18 +268,22 @@ export class Game {
     return 2;
   }
 
-  _hit() {
+  /** @param {object} [o] - the obstacle, when it is one that can burst. */
+  _hit(o) {
     if (this.safeT > 0) return;
-    this.fizz.burst(this.player.x, this.player.y, this.player.z);
     // FIZZ is the shield: the obstacle bursts and you keep your line. This is
     // the one power-up whose value has to be unmistakable the instant it saves
     // you, so it gets its own toast rather than silently swallowing the crash.
     if (this.power.has('fizz')) {
+      const y = this.player.y + this.player.height / 2;
+      if (o && this.track.shatter(o)) this.effects.smash(o.x, y, o.z);
+      else this.effects.smash(this.player.x, y, this.player.z - 1.5);
       this.hud.toast('SMASH', 'relay');
       this.sfx.relay();
       this.shake = 0.22;
       return;
     }
+    this.effects.spill(this.player);
     this.charge += TUNE.hitCharge;
     this._goFlat();
     this.speed = Math.max(this.pace.start * 0.85, this.speed * TUNE.hitSpeedCut);
@@ -406,14 +413,14 @@ export class Game {
           o.hit = true;
           if (o.type === 'bumper') this._bounce(o);
           else if (o.type === 'divider') this._glance(o);
-          else this._hit();
+          else this._hit(o);
         }
       }
 
       // Score the pass once the player is safely beyond it.
       if (!o.scored && p.z < o.z - 1.2) {
         o.scored = true;
-        if (!o.hit && o.faced && !facing && this.safeT <= 0) this._slipstream();
+        if (!o.hit && o.faced && !facing && this.safeT <= 0) this._slipstream(Math.sign(o.x - p.x) || 1);
         else if (!o.hit) {
           // Links in the chain, not charge. On their own they are worth
           // nothing; what they buy is the multiplier on everything after.
@@ -430,6 +437,7 @@ export class Game {
         this.track.cells.splice(i, 1);
         this.charge = Math.min(TUNE.maxCharge, this.charge + TUNE.cellCharge * this.power.cellFactor());
         this.run.cells++;
+        this.effects.cell(p, this.power.has('double'));
         this.sfx.cell(this.time);
       }
     }
@@ -439,6 +447,7 @@ export class Game {
       const pu = this.track.powers[i];
       if (Math.abs(pu.z - p.z) < 1.4 && Math.abs(pu.x - p.x) < 1.5 && Math.abs(pu.y - (p.y + 0.9)) < 1.9) {
         this.track.powers.splice(i, 1);
+        this.effects.drink(p, POWERUPS[pu.key].colour);
         if (pu.key === 'fizz') {
           this.can.fill();
           this._canReady();
@@ -487,11 +496,12 @@ export class Game {
   }
 
   /** She left an obstacle's path at the last moment: the air behind it pulls. */
-  _slipstream() {
+  _slipstream(side) {
     if (this.time - this.draft.at < 0.3) return;
     const chained = this.time - this.draft.at < TUNE.draftChain;
     this.draft.row = chained ? Math.min(TUNE.draftStack, this.draft.row + 1) : 1;
     this.draft.at = this.time;
+    this.effects.draft(this.player, side, this.draft.row);
     this.surge.add('draft', TUNE.draftSpeed * this.draft.row * this.pace.max, TUNE.draftHold);
     this._trick('draft');
     this._teach('draft', 'DODGE LATE TO CATCH THE SLIPSTREAM');
@@ -513,7 +523,7 @@ export class Game {
     this.can.empty();
     this.power.grant('fizz');
     this.surge.add('can', TUNE.canSpeed * this.pace.max, TUNE.canHold);
-    this.fizz.burst(this.player.x, this.player.y, this.player.z);
+    this.effects.pop(this.player);
     this.shake = 0.3;
     this.hud.toast('POP!', 'relay');
     this.sfx.pop();
@@ -1097,7 +1107,6 @@ export class Game {
 
       for (const key of this.power.update(dt)) this.hud.toast(`${POWERUPS[key].label} OUT`, 'warn');
       this.power.attract(this.track.cells, this.player, dt);
-      this.player.shielded = this.power.has('fizz');
 
       // SYRUP slows the world, and the drain is slowed by the same figure just
       // below. One number, applied to everything the player can perceive, so
@@ -1110,12 +1119,6 @@ export class Game {
       if (this.power.has('static') && this.tricks.active) {
         this.tricks.timer = Math.max(this.tricks.timer, 0.6);
       }
-      // The ring under her takes the colour of whatever is up.
-      const running = [...this.power.active.keys()];
-      const key = running[running.length - 1];
-      this.player.aura = key
-        ? { colour: POWERUPS[key].colour, left: this.power.remaining(key) }
-        : null;
 
       // Gravity does the rest of the work on a slope: you bleed speed on the
       // way up and get it back on the way down. Nothing else needed to make a
@@ -1191,6 +1194,7 @@ export class Game {
     this.track.update(this.player.z, this.tier, this.time, this.speed);
     const moving = this.state === 'running';
     this.fizz.update(dt, this.player, moving ? this.speed : 0);
+    this.effects.update(dt, this.time, this.player, this.power, this.track.cells, moving ? this.speed : 0);
     this.rush.update(dt, this.player, moving ? this.speed : 0, moving ? this.sense : 0);
     if (moving) this.sfx.wind(this.sense);
     this.player.setCharge(this.charge / TUNE.maxCharge);

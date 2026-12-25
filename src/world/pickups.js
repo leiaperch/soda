@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Builder, disposeGroup } from '../core/builder.js';
+import { Sprites, SPRITE } from '../render/sprites.js';
 import { resolvePalette } from './props.js';
 import { finishLine, relayGate } from './soda/mechanics.js';
 
@@ -94,15 +95,10 @@ export class PowerPool {
 
     this.bodyMesh = new THREE.InstancedMesh(geomFor(materials.chrome), materials.chrome, max);
     this.labelMesh = new THREE.InstancedMesh(geomFor(materials.emissive), materials.emissive, max);
-    // A soft halo so it is spottable from the far end of a chunk. Dim base
-    // colour on purpose: the material is additive and double sided, so this
-    // gets multiplied by the label tint and then again by the bloom.
-    this.haloMesh = new THREE.InstancedMesh(
-      tinted(new THREE.IcosahedronGeometry(0.95, 1), new THREE.Color(0.09, 0.09, 0.09)),
-      materials.beam, max,
-    );
+    // A glow and a thin ring, so it is spottable from the far end of a chunk.
+    this.halo = new Sprites(scene, max * 2);
 
-    for (const m of [this.haloMesh, this.bodyMesh, this.labelMesh]) {
+    for (const m of [this.bodyMesh, this.labelMesh]) {
       m.frustumCulled = false;
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       m.count = 0;
@@ -111,6 +107,7 @@ export class PowerPool {
   }
 
   update(items, time) {
+    this.halo.begin();
     const n = Math.min(items.length, this.max);
     for (let i = 0; i < n; i++) {
       const p = items[i];
@@ -124,13 +121,12 @@ export class PowerPool {
       this.labelMesh.setMatrixAt(i, _m);
       this.labelMesh.setColorAt(i, p.colour);
 
-      const halo = 1 + Math.sin(time * 4 + i) * 0.07;
-      _m.compose(_v, _q, _s.set(halo, halo, halo));
-      this.haloMesh.setMatrixAt(i, _m);
-      this.haloMesh.setColorAt(i, p.colour);
-      _s.set(1, 1, 1);
+      const beat = (time * 0.8 + i * 0.37) % 1;
+      this.halo.put(SPRITE.glow, _v.x, _v.y, _v.z, 1.35, p.colour, 0.75);
+      this.halo.put(SPRITE.ring, _v.x, _v.y, _v.z, 0.75 + beat * 0.6, p.colour, 1 - beat, i * 0.3);
     }
-    for (const m of [this.haloMesh, this.bodyMesh, this.labelMesh]) {
+    this.halo.end();
+    for (const m of [this.bodyMesh, this.labelMesh]) {
       m.count = n;
       m.instanceMatrix.needsUpdate = true;
       if (m.instanceColor) m.instanceColor.needsUpdate = true;

@@ -168,50 +168,11 @@ export class Player {
 
     // The authored model arrives asynchronously; the procedural courier holds
     // the frame until it does, so the game is playable from the first frame.
-    // FIZZ shell. Additive and unlit so it reads as a bubble around her
-    // rather than as a solid ball she is trapped in.
-    // Values well under 1: the material is additive AND double sided, so the
-    // front and back of the sphere both contribute and the bloom takes it from
-    // there. At full brightness this was a white blob with her invisible in it.
-    this.shell = new THREE.Mesh(new THREE.IcosahedronGeometry(1.62, 1), materials.beam);
-    this.shell.geometry.setAttribute('color', new THREE.Float32BufferAttribute(
-      new Array(this.shell.geometry.attributes.position.count * 3).fill(0).map((_, i) =>
-        [0.07, 0.20, 0.17][i % 3]), 3));
-    this.shell.position.y = 1.05;
-    this.shell.frustumCulled = false;
-    this.shell.visible = false;
-    this.root.add(this.shell);
-    this.shielded = false;
     // After a hit: nothing can touch her, and she flickers to say so.
     this.blinking = false;
 
-    /**
-     * THE DRINK RING.
-     *
-     * A chip in the corner of the screen is not an effect. Every drink but
-     * FIZZ was invisible in the world — the bar moved, or a number did — so
-     * there was nothing to connect the can she picked up to the thing that
-     * changed. This is a flat ring on the road under her, in the drink's own
-     * colour, unlit so it does not bloom into a white disc, and it is the
-     * cheapest thing in the game that says SOMETHING IS RUNNING.
-     *
-     * Under her rather than around her on purpose: the camera is behind her
-     * and slightly above, so the road at her feet is the one surface always
-     * in frame and never behind her own body.
-     */
-    const ringGeo = new THREE.RingGeometry(0.95, 1.5, 28);
-    ringGeo.rotateX(-Math.PI / 2);
-    ringGeo.setAttribute('color', new THREE.Float32BufferAttribute(
-      new Array(ringGeo.attributes.position.count * 3).fill(1), 3));
-    this.ring = new THREE.Mesh(ringGeo, materials.beam);
-    this.ring.position.y = 0.05;
-    this.ring.frustumCulled = false;
-    this.ring.visible = false;
-    this.root.add(this.ring);
     this.shadow = contactShadow();
     this.root.add(this.shadow);
-    /** Written by the game: `{ colour, pulse }` for the drink that is up. */
-    this.aura = null;
 
     this.animator = new Animator();
     this.animated = false;
@@ -490,29 +451,7 @@ export class Player {
     // she and every obstacle share the offset anyway.
     this.root.position.set(this.x, this.y + hillAt(this.z, this.hill), this.z);
 
-    // The ring takes the colour of whatever is running, and beats faster as it
-    // runs out, which is the same language the HUD chip uses.
-    this.ring.visible = !!this.aura;
-    if (this.aura) {
-      const c = this.aura.colour;
-      const beat = 0.9 + Math.sin(time * (5 + (1 - this.aura.left) * 9)) * 0.16;
-      const col = this.ring.geometry.getAttribute('color');
-      for (let i = 0; i < col.count; i++) {
-        col.setXYZ(i, c.r * beat * 0.85, c.g * beat * 0.85, c.b * beat * 0.85);
-      }
-      col.needsUpdate = true;
-      const s2 = 1 + Math.sin(time * 4) * 0.06;
-      this.ring.scale.set(s2, 1, s2);
-      this.ring.rotation.y = time * 0.6;
-    }
-
     this.tilt.visible = !this.blinking || Math.floor(time * 12) % 2 === 0;
-    this.shell.visible = this.shielded;
-    if (this.shielded) {
-      const wobble = 1 + Math.sin(time * 7) * 0.05;
-      this.shell.scale.set(wobble, 1 + Math.sin(time * 9 + 1) * 0.05, wobble);
-      this.shell.rotation.y = time * 0.8;
-    }
 
     // Lean into the lane change, tuck into the slide, squash on landing.
     // Skeletal clips own the jump and the crash when they are available, so

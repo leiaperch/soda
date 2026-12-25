@@ -259,6 +259,8 @@ export class Track {
     this.cells = [];
     this.relays = [];
     this.powers = [];
+    /** Smashed obstacles, with what it takes to put them back. */
+    this.shattered = [];
     this.chunkIndex = 0;
     this.frontZ = 0;
   }
@@ -330,6 +332,7 @@ export class Track {
   }
 
   _disposeVariants() {
+    this.shattered = [];
     for (const v of this.variants) {
       this.scene.remove(v.group);
       disposeGroup(v.group);
@@ -400,8 +403,11 @@ export class Track {
     if (!variant) return;
     variant.inUse = true;
     variant.group.visible = true;
+    this.#mend(variant.group);
     variant.passes = (variant.passes ?? -1) + 1;
-    variant.dressings.forEach((set, i) => { set.visible = i === variant.passes % variant.dressings.length; });
+    const shown = variant.passes % variant.dressings.length;
+    variant.dressings.forEach((set, i) => { set.visible = i === shown; });
+    const { pieces } = variant.dressings[shown].userData;
 
     const zStart = this.frontZ;
     this.frontZ -= CHUNK_LEN;
@@ -415,7 +421,7 @@ export class Track {
     // Skip obstacles on the very first chunk: nobody should die at t=0.
     if (index > 0) {
       for (const o of variant.obstacles) {
-        slot.obstacles.push({ x: LANE_X[o.lane], z: zStart + o.z, spec: o.spec, type: o.type, lift: o.lift || 0, hit: false });
+        slot.obstacles.push({ x: LANE_X[o.lane], z: zStart + o.z, spec: o.spec, type: o.type, lift: o.lift || 0, hit: false, parts: pieces[o.piece] ?? null });
       }
       for (const f of (variant.features || [])) {
         if (f.kind === 'swell') {
@@ -572,6 +578,29 @@ export class Track {
   }
 
   /** Obstacles within a z window ahead of and around the player. */
+  /** Takes a smashed obstacle out of the drawing. False when it is a fixed one. */
+  shatter(o) {
+    if (!o.parts) return false;
+    for (const { mesh, from, count } of o.parts) {
+      const at = mesh.geometry.attributes.position;
+      this.shattered.push({ at, from, saved: at.array.slice(from * 3, (from + count) * 3), mesh });
+      at.array.fill(0, from * 3, (from + count) * 3);
+      at.addUpdateRange(from * 3, count * 3);
+      at.needsUpdate = true;
+    }
+    return true;
+  }
+
+  #mend(group) {
+    this.shattered = this.shattered.filter(({ at, from, saved, mesh }) => {
+      if (group && mesh.parent.parent !== group) return true;
+      at.array.set(saved, from * 3);
+      at.addUpdateRange(from * 3, saved.length);
+      at.needsUpdate = true;
+      return false;
+    });
+  }
+
   nearObstacles(playerZ, range = 12) {
     const out = [];
     for (const s of this.slots) {

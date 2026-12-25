@@ -542,8 +542,16 @@ export function buildChunk(rng, pattern, materials, zone, { forks = false, rank 
   const dressings = Array.from({ length: DRESSINGS }, (_, turn) => {
     const d = new Builder({ outward: true });
     const names = castForms(dressed, zone.props.obstacleKit, turn);
-    dressed.forEach((o, i) => buildObstacle(d, pal, o, LANE_X[o.lane], names[i]));
+    const pieces = dressed.map((o, i) => {
+      const before = d.tally();
+      buildObstacle(d, pal, o, LANE_X[o.lane], names[i]);
+      return [before, d.tally()];
+    });
     const set = d.toGroup(materials);
+    set.userData.pieces = pieces.map(([before, after]) => set.children.map((mesh) => {
+      const from = before.get(mesh.name) ?? 0;
+      return { mesh, from, count: after.get(mesh.name) - from };
+    }).filter((part) => part.count > 0));
     set.visible = turn === 0;
     group.add(set);
     return set;
@@ -558,6 +566,8 @@ export function buildChunk(rng, pattern, materials, zone, { forks = false, rank 
     // read `base` for their own shape (a gate's clearance) and adding the deck
     // height to it would move the gap, not the gate.
     lift: o.lift,
+    // Its place in `userData.pieces` of each set, or -1 for a fixed one.
+    piece: dressed.indexOf(o),
   }));
   return { group, dressings, obstacles, cells, features };
 }

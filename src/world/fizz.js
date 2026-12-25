@@ -2,11 +2,8 @@ import * as THREE from 'three';
 import { sodaUniforms } from '../render/soda.js';
 
 const BUBBLES = 70;
-const FOAM = 30;
 /** Bubbles live in a box that travels with her. */
 const BOX = { half: 13, clear: 4.6, ahead: 58, behind: 8, top: 11 };
-const FOAM_LIFE = 0.8;
-const FOAM_GRAVITY = -17;
 
 /** Idle rate of the drink, and how much of her speed it takes up. */
 const FIZZ_BASE = 0.55;
@@ -33,27 +30,21 @@ function pool(scene, geometry, material, count) {
 }
 
 /**
- * The drink reacts to the run: bubbles climb faster the faster she goes, and a
- * crash throws foam. Shown only in zones flagged `soda`.
+ * The drink reacts to the run: bubbles climb faster the faster she goes. Shown only in zones flagged `soda`.
  */
 export class Fizz {
   #m = new THREE.Matrix4();
 
   constructor(scene, materials) {
     this.bubbles = pool(scene, ball(12, 8, '#ffe3f4'), materials.bubble, BUBBLES);
-    this.foam = pool(scene, ball(9, 6, '#ffeef8'), materials.gloss, FOAM);
     this.still = wantsStill();
     this.on = false;
-    this.life = 0;
     this.rise = Array.from({ length: BUBBLES }, (_, i) => this.#seed({}, i / BUBBLES));
-    this.drops = Array.from({ length: FOAM }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: 0 }));
   }
 
   setZone(zone) {
     this.on = !!zone.props.soda;
     this.bubbles.visible = this.on && !this.still;
-    this.life = 0;
-    this.foam.visible = false;
   }
 
   /** `z` is stored as a distance ahead of her, `t` in 0..1 along that distance. */
@@ -68,29 +59,11 @@ export class Fizz {
     return p;
   }
 
-  /** A crash: foam from the point of impact, forward and up. */
-  burst(x, y, z) {
-    if (!this.on) return;
-    this.life = FOAM_LIFE;
-    this.foam.visible = true;
-    this.foam.count = this.still ? 8 : FOAM;
-    const push = this.still ? 0.25 : 1;
-    for (const d of this.drops) {
-      const a = Math.random() * Math.PI * 2, out = 3 + Math.random() * 5;
-      d.x = x; d.y = y + 0.6; d.z = z;
-      d.vx = Math.cos(a) * out * push;
-      d.vy = (3 + Math.random() * 6) * push;
-      d.vz = (-6 - Math.random() * 9) * push;
-      d.r = 0.05 + Math.random() ** 2 * 0.17;
-    }
-  }
-
   update(dt, player, speed) {
     if (!this.on) return;
     const rate = FIZZ_BASE + speed * FIZZ_PER_SPEED;
     sodaUniforms.uFizz.value = (sodaUniforms.uFizz.value + dt * (this.still ? FIZZ_BASE : rate)) % 1000;
     if (!this.still) this.#updateBubbles(dt, player, rate);
-    if (this.life > 0) this.#updateFoam(dt);
   }
 
   #updateBubbles(dt, player, rate) {
@@ -105,18 +78,5 @@ export class Fizz {
       this.bubbles.setMatrixAt(i, this.#m.makeScale(p.r, p.r, p.r).setPosition(p.x + wobble, p.y, p.z));
     });
     this.bubbles.instanceMatrix.needsUpdate = true;
-  }
-
-  #updateFoam(dt) {
-    this.life = Math.max(0, this.life - dt);
-    const fade = Math.min(1, this.life / (FOAM_LIFE * 0.6));
-    this.drops.forEach((d, i) => {
-      d.vy += FOAM_GRAVITY * dt;
-      d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt;
-      const r = d.r * fade;
-      this.foam.setMatrixAt(i, this.#m.makeScale(r, r, r).setPosition(d.x, d.y, d.z));
-    });
-    this.foam.instanceMatrix.needsUpdate = true;
-    this.foam.visible = this.life > 0;
   }
 }
