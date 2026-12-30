@@ -69,7 +69,7 @@ npm install
 npm run dev
 ```
 
-Le jeu s'ouvre sur http://localhost:5184. La version Android, les réglages et les choix de conception sont détaillés dans les [notes de développement](docs/development.md) (en anglais).
+Le jeu s'ouvre sur http://localhost:5184. Les fichiers d'animation de la coursière viennent de Mixamo et ne sont pas dans ce dépôt : dans une copie locale, son corps ne s'anime pas. La version Android, les réglages et les choix de conception sont détaillés dans les [notes de développement](docs/development.md) (en anglais).
 
 | Dossier | Contenu |
 |---|---|

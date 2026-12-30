@@ -21,6 +21,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # The animation clips are not in the repository. Without them the build
+      # succeeds but the courier has no movements.
+      - run: test -f public/anim/skate.fbx || { echo "::error::public/anim is missing, publish from a machine that has the clips"; exit 1; }
       - uses: actions/setup-node@v4
         with:
           node-version: 22

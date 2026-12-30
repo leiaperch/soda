@@ -69,7 +69,7 @@ npm install
 npm run dev
 ```
 
-The game opens on http://localhost:5184. Packaging for Android, tuning and design choices are covered in the [development notes](docs/development.md).
+The game opens on http://localhost:5184. The courier's animation files come from Mixamo and are not in this repository, so her body is not animated in a local copy. Packaging for Android, tuning and design choices are covered in the [development notes](docs/development.md).
 
 | Folder | Content |
 |---|---|

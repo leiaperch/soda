@@ -20,3 +20,10 @@ android/keystore.properties
 *.local
 .DS_Store
 .vite/
+
+# Working notes
+/HANDOFF.md
+
+# Mixamo sources, not redistributed
+/public/anim/*.fbx
+/tools/assets/*.fbx
