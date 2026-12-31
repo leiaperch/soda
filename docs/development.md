@@ -34,8 +34,7 @@ absent so a fresh clone still builds. Copy `keystore.properties.example`, and
 back the `.jks` up somewhere you will still have in five years: losing the
 upload key means never being able to update the listing again.
 
-**Store assets** are in `store/`, with draft listing copy in
-`store/LISTING.md`. The privacy policy is a real page at
+**Store assets** are in `store/`. The privacy policy is a real page at
 `public/privacy.html`, served at `/soda/privacy.html`, which Play requires
 even for an app that collects nothing.
 

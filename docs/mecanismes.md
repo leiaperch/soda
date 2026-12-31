@@ -1,6 +1,6 @@
 # Mécanismes
 
-État du 25 décembre 2026. Les neuf mécanismes proposés sont dans le jeu, et les cinq bugs de l'audit sont corrigés. Les réglages chiffrés sont dans `TUNE` (`src/game/game.js`).
+État du 25 décembre 2026. Les neuf mécanismes proposés sont dans le jeu. Les réglages chiffrés sont dans `TUNE` (`src/game/game.js`).
 
 ## Pour tout le jeu
 
