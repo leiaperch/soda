@@ -31,7 +31,7 @@ There is nothing to buy and nothing to upgrade between runs. You get further by 
 - Risky tricks also shake the can on your back. Open it when it is full for a burst of speed that smashes obstacles.
 - There are six drinks to pick up, never more than three in the same zone, so each one can be told apart by its colour.
 
-Fifteen zones follow one another, and each one changes a rule. Clearing a zone unlocks the next.
+Twenty-three zones follow one another, and each one changes a rule. Clearing a zone unlocks the next.
 
 | Zone | Rule |
 |---|---|
@@ -46,10 +46,18 @@ Fifteen zones follow one another, and each one changes a rule. Clearing a zone u
 | The Vault | You fly. Follow the hoops. |
 | The Bottling Plant | Capping hammers on a beat. |
 | The Storm | The wreckage is in the air, and so are you. |
-| The Heartline | The bends throw you into the next lane. |
+| The Heartline | Hug the inside of every bend: it holds the cells and throws you out faster. |
 | The Split | Two roads: one fast and rich, one calm and poor. |
 | The Stack | Three roads stacked, and one keeps filling with soda. |
-| The Core | Down, and only down. Everything at once, and faster. |
+| The Mall | Belts on the floor: mint carries you, red drags you back. |
+| The Rink | You are on ice. Lane changes start late, so turn early. |
+| The Flume | The road drops into a water slide. Pick your lane while you fall. |
+| The Club | Laser fences switch between low and high. Jump or slide. |
+| The Gumball | The holes are too wide for one jump. Jump again in the air. |
+| The Desktop | Pop-ups hop between two lanes, then hold still when you get close. |
+| The Pocket | No checkpoint at all. Only the cells keep you alive. |
+| The Blue Screen | A crash chases you. Tricks push it back, mistakes let it in. |
+| The Core | A real plunge towards the core. Everything at once, and faster. |
 
 ## How it works
 

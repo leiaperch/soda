@@ -588,6 +588,33 @@ entire zone. Rendering once with the bloom pass disabled proved the geometry
 was fine and the post was the problem. Long thin props in the play space are
 matte now.
 
+**A lean is not a position.** The Heartline pushed her up to 1.3 m off her lane
+and collided her there. Lanes are 2.6 m apart and a hit needs 1.67 m, so past
+0.93 m she crashed on what stood in the *next* lane, the one she had avoided.
+Collisions now read `p.x - p.bank`: a zone may lean her, never move her.
+
+**Why The Core looked flat.** A constant gradient moves the road, the courier and
+the camera together, and a camera aimed down the slope cancels what is left. A
+fall is read as the gap between the horizon and the end of the road, so the
+camera stays almost level, the backdrop counter-rotates, the sky has a hard
+horizon, the lakes are gone and the core grows at the bottom. `slopePull` acts
+on the slope minus its mean: on the whole slope it held her at the speed
+ceiling from the first second, which is what made the spacing unplayable.
+
+**Anything that moves must hold before it is met.** Laser fences and pop-ups
+freeze about a second before she arrives, and the mesh and the collision read
+the same field. A switch on the last frame is a coin flip, not a test.
+
+**SYRUP scales her fall too** (`player.tempo`). Slowing the road and not gravity
+shortened every jump, and a hole she could cross stopped being one.
+
+**A medley names its donors.** The pools ask `usesFeature(zone, kind)`. They used
+to test `feature === 'press'`, so The Core borrowed hammers that hit her and were
+never drawn.
+
+The eight tracks of The Mall to The Blue Screen were composed with ElevenLabs
+Music, then levelled to the rest of the soundtrack and trimmed to loop.
+
 ## Not done yet
 
 - Ghost replay and the Daily Run leaderboard.

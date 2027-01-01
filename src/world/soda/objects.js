@@ -15,7 +15,7 @@ const PINK = hex('#ff2e9a'), VIOLET = hex('#7a2bff'), COPPER = hex('#e07b2c'), S
 // ---------- drawing tools -----------------------------------------------------
 
 /** A closed curve through `points`, resampled to `n`. */
-function smooth(points, n = 60) {
+export function smooth(points, n = 60) {
   const curve = new THREE.CatmullRomCurve3(points.map(([x, y]) => new THREE.Vector3(x, y, 0)), true, 'centripetal');
   return curve.getPoints(n).slice(0, -1).map((p) => [p.x, p.y]);
 }
@@ -48,12 +48,12 @@ export function cut(b, key, x, y, z, outline, depth, color, { bevel = 0.06, face
 }
 
 /** A flat patch facing her. */
-function patch(b, key, x, y, z, w, h, color, skew = 0) {
+export function patch(b, key, x, y, z, w, h, color, skew = 0) {
   b.quad(key, [x - w / 2 - skew, y - h / 2, z], [x + w / 2 - skew, y - h / 2, z], [x + w / 2 + skew, y + h / 2, z], [x - w / 2 + skew, y + h / 2, z], color);
 }
 
 /** A flat round patch facing her. */
-function spot(b, key, x, y, z, r, color, seg = 18) {
+export function spot(b, key, x, y, z, r, color, seg = 18) {
   for (let i = 0; i < seg; i++) {
     const a = (i / seg) * Math.PI * 2, c = ((i + 1) / seg) * Math.PI * 2;
     b.tri(key, [x, y, z], [x + Math.cos(a) * r, y + Math.sin(a) * r, z], [x + Math.cos(c) * r, y + Math.sin(c) * r, z], color);
@@ -77,7 +77,7 @@ export function letters(b, text, x, y, z, w, h, color, bulge = () => 0) {
 }
 
 /** A pixel sprite, one box per run of lit cells. */
-function sprite(b, key, x, y, z, lines, cell, depth, color) {
+export function sprite(b, key, x, y, z, lines, cell, depth, color) {
   lines.forEach((line, row) => {
     for (const run of line.matchAll(/#+/g)) {
       const w = run[0].length * cell;
@@ -207,7 +207,7 @@ export const LOW = {
 // ---------- raised: slid under --------------------------------------------------
 
 /** Two straps going up from a hung object. */
-function straps(b, x, y, z, half, top, color = INK) {
+export function straps(b, x, y, z, half, top, color = INK) {
   for (const side of [-1, 1]) b.hose('gloss', [[x + side * half, y, z], [x + side * half, top, z]], 0.045, 6, color);
 }
 

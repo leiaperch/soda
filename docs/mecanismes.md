@@ -17,7 +17,16 @@
 | The Heights | Une rafale pousse d'une voie entière. Les flèches au sol et les manches à air donnent le sens. Glisser permet de tenir sa voie |
 | The Docks | Un trou sur deux fait 24 mètres : des caisses flottent dans deux voies sur trois, amarrées au bord d'arrivée |
 | The Greenhouse | Le tremplin allumé change de voie d'une haie à l'autre, et un tremplin gris ne lance pas |
-| The Heartline | Les cellules passent à l'intérieur des virages, et la poussée fait toucher la voie voisine |
+| The Heartline | Les cellules passent à l'intérieur des virages. Tenir la voie intérieure 0,45 seconde donne 12 % de vitesse et 5 de charge (`APEX`). Le virage ne fait plus que pencher la coursière : on ne touche que ce qui est dans sa voie |
+| The Mall | Tapis vert : vitesse en plus. Tapis rouge, toujours au milieu : vitesse en moins et charge qui brûle |
+| The Rink | Changer de voie prend trois fois plus de temps (`laneSpeed: 4`) |
+| The Flume | La route tombe de 5,2 mètres dans un toboggan, des obstacles ferment une ou deux voies au fond, une rampe renvoie en haut |
+| The Club | Une barrière laser change toutes les 1,3 seconde et se fige 1,25 seconde avant l'arrivée |
+| The Gumball | Un second appui en l'air ressaute. Les trous font 27 mètres, un saut simple en couvre 25 au maximum |
+| The Desktop | Une fenêtre change de voie toutes les 1,15 seconde et se fige 1,2 seconde avant l'arrivée |
+| The Pocket | Aucun relais, moitié plus de cellules |
+| The Blue Screen | Le plantage gagne 2,3 mètres par seconde. Les figures le repoussent, un choc lui en donne 11, et il mord comme un obstacle |
+| The Core | Pente moyenne de 46 %, entre 36 et 55 %. Douze morceaux choisis dans d'autres niveaux, dont deux toboggans |
 
 ## Ce que disent les joueurs simulés
 
@@ -35,7 +44,9 @@ Six parties par niveau. « Sans jouer » ne touche à rien, « humain » rate un
 | The Market | 17 % | 0 % | 50 % | 100 % |
 | The Bottling Plant | 0 % | 0 % | 50 % | 83 % |
 
-Le joueur parfait finit les 15 niveaux. La protection de 1,2 seconde après un choc aide partout, donc The Market et The Bottling Plant sont devenus plus faciles. Ces joueurs mesurent les chocs et les morts, pas le plaisir ni la lisibilité.
+Le joueur parfait finit les 23 niveaux.
+
+Niveaux ajoutés en janvier 2027, huit parties chacun (six pour The Flume et The Pocket, quatre pour The Blue Screen), joueur « humain » : The Mall 100 %, The Rink 100 %, The Flume 100 %, The Club 75 %, The Gumball 88 %, The Desktop 100 %, The Pocket 100 %, The Blue Screen 100 %. La protection de 1,2 seconde après un choc aide partout, donc The Market et The Bottling Plant sont devenus plus faciles. Ces joueurs mesurent les chocs et les morts, pas le plaisir ni la lisibilité.
 
 ## Pas fait
 

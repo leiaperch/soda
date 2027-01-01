@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Builder, disposeGroup } from '../core/builder.js';
-import { PALETTE } from '../render/materials.js';
+import { PALETTE, bendUniforms } from '../render/materials.js';
 import { LANE_X, ALT_Y, FLOOR_Y } from '../world/layout.js';
 import { hillAt } from '../render/materials.js';
 import { loadCourier } from './courier.js';
@@ -228,6 +228,10 @@ export class Player {
     this.sliding = 0;
     this.stunned = 0;
     this.grinding = null;
+    /** On a `doubleJump` zone: whether this jump has had its second push. */
+    this.doubled = false;
+    /** SYRUP slows her fall with the road, or a hole she can jump stops being one. */
+    this.tempo = 1;
     this.slideRecover = 0;
     this.wasSliding = false;
     this.pose = null;
@@ -260,6 +264,10 @@ export class Player {
       this.grinding = null;
       this.airborne = true;
       this.sliding = 0;
+      this.doubled = false;
+      this.vy = this.physics.jump;
+    } else if (kind === 'jump' && this.canDouble) {
+      this.doubled = true;
       this.vy = this.physics.jump;
     } else if (kind === 'slide' && !this.airborne) {
       this.sliding = SLIDE_TIME;
@@ -362,6 +370,11 @@ export class Player {
     return this.floor > 0 ? Math.min(this.physics.gravity, DECK_GRAVITY) : this.physics.gravity;
   }
 
+  /** Whether a tap in the air is a second jump rather than a spin. */
+  get canDouble() {
+    return !!this.physics.doubleJump && this.airborne && !this.doubled && !this.grinding;
+  }
+
   get height() {
     if (this.flying) return PLAYER.flightHeight;
     return this.sliding > 0 ? PLAYER.slideHeight : PLAYER.standHeight;
@@ -380,6 +393,9 @@ export class Player {
   _move(dt, speed, time) {
     this.stunned = Math.max(0, this.stunned - dt);
     this.z -= speed * dt;
+    // The slope is measured from her. Left a frame behind, it sinks her into
+    // the road by a frame of travel.
+    bendUniforms.uPlayerZ.value = this.z;
 
     // Crosswind shifts the target off the lane centre rather than nudging x
     // directly, so the drift is something you steer against instead of a
@@ -389,7 +405,7 @@ export class Player {
       : 0;
     const targetX = LANE_X[this.lane] + this.wind + this.bank;
     const dx = targetX - this.x;
-    this.x += dx * Math.min(1, LANE_SPEED * dt);
+    this.x += dx * Math.min(1, (this.physics.laneSpeed ?? LANE_SPEED) * dt);
 
     if (this.floors) {
       // She rides the road she chose. The move between them is a settle rather
@@ -419,8 +435,8 @@ export class Player {
         this.vy = 0;
       }
     } else if (this.airborne) {
-      this.vy += this.gravityNow * dt;
-      this.y += this.vy * dt;
+      this.vy += this.gravityNow * dt * this.tempo;
+      this.y += this.vy * dt * this.tempo;
       // `floor` is the surface under her, which is 0 everywhere except The
       // Storm, where an upper deck raises it. Landing has to resolve against
       // it rather than against zero, or she falls straight through the deck.

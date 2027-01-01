@@ -180,6 +180,8 @@ export function createStage(canvas) {
     renderer, scene, camera, materials, composer, bloom,
     palette: PALETTE,
     applyZone,
+    /** Keeps the backdrop on the horizon when the camera looks down a slope. */
+    levelBackdrop(pitch) { backdrop.group.rotation.x = -pitch; },
     render() { composer.render(); },
     resize,
   };

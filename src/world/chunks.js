@@ -5,7 +5,7 @@ import { LANE_X, ALT_Y, FLIGHT_CENTRE, FLOOR_Y, ROAD_HALF, CHUNK_LEN, RAIL_H, DE
 import { buildObstacle, castForms, isDressed } from './obstacles.js';
 import { capperFrame } from './plant.js';
 import { DECOR } from './soda/index.js';
-import { currentRibbon, floorSign, forkGates, windsock, launchRamp, rail, ringGate, springPad, upperDeck } from './soda/mechanics.js';
+import { currentRibbon, flume, laserPosts, shaft, floorSign, forkGates, windsock, launchRamp, rail, ringGate, springPad, upperDeck } from './soda/mechanics.js';
 
 export { LANE_X, ALT_Y, ROAD_HALF, CHUNK_LEN, RAIL_H, DECK_Y, DIVE_Y, OBSTACLE };
 
@@ -152,17 +152,45 @@ const FEATURES = {
     [{ pad: 7, from: 28, to: 48 }, { from: 0, to: 18 }],
     [{ pad: 3, from: 23, to: 48 }, { from: 0, to: 14 }],
   ],
-  // The Core: the floor drops away. She runs off the lip, falls into the
-  // trench and rides it fast; `out` is the ramp that fires her back up.
+  // The Flume, and The Core with it: the floor drops away. She runs off the
+  // lip, is pulled down to the slide, and `out` is the ramp that fires her up.
   //
-  // The lip is at `from`, so nothing may be authored across it — she is
-  // committed the moment she passes it and has no input that changes the fall.
-  // The ramp sits short of `to` by the length of the climb, not at the end.
+  // `row` stands at the bottom and only ever blocks lanes: she picks hers while
+  // she falls, and there is no time to ask for a jump or a slide as well. The
+  // ramp lands her short of the next lip. Two chunks in five stay flat, so the
+  // zone is a road that falls and not a row of holes.
   dive: [
-    [{ from: 14, to: 44, out: 38 }],
-    [{ from: 11, to: 42, out: 36 }],
-    [{ from: 17, to: 46, out: 40 }],
-    [{ from: 13, to: 40, out: 34 }],
+    [{ from: 20, to: 47, out: 42.5, row: [{ t: 'block', lane: 1, z: 36 }] }],
+    [{ from: 20, to: 47, out: 42.5, row: [{ t: 'block', lane: 0, z: 36 }, { t: 'block', lane: 1, z: 36 }] }],
+    [],
+    [{ from: 20, to: 47, out: 42.5, row: [{ t: 'block', lane: 1, z: 36 }, { t: 'block', lane: 2, z: 36 }] }],
+    [],
+  ],
+  // The Club: a fence of light across the whole road, low or high. It keeps
+  // switching until she is a second away, then holds.
+  laser: [
+    [{ z: 12, phase: 0 }, { z: 36, phase: 1 }],
+    [{ z: 24, phase: 1 }],
+    [{ z: 15, phase: 1 }, { z: 38, phase: 1 }],
+    [{ z: 10, phase: 0 }, { z: 33, phase: 0 }],
+  ],
+  // The Desktop: a window that hops between lanes `a` and `b`. The third lane
+  // is always open, and so is the one it is not standing in.
+  popup: [
+    [{ z: 14, a: 0, b: 1, phase: 0 }, { z: 36, a: 1, b: 2, phase: 1 }],
+    [{ z: 20, a: 1, b: 2, phase: 1 }],
+    [{ z: 12, a: 1, b: 2, phase: 0 }, { z: 34, a: 0, b: 1, phase: 0 }],
+    [{ z: 24, a: 0, b: 1, phase: 1 }],
+    [{ z: 10, a: 1, b: 0, phase: 1 }, { z: 38, a: 1, b: 0, phase: 0 }],
+  ],
+  // The Gumball: holes one jump cannot cross and two can, then short ones to
+  // breathe on.
+  chasm: [
+    [{ kind: 'gap', from: 10, to: 37 }],
+    [{ kind: 'gap', from: 22, to: 30, row: [{ t: 'block', lane: 1, z: 46 }] }],
+    [{ kind: 'gap', from: 12, to: 39 }],
+    [{ kind: 'gap', from: 10, to: 37 }],
+    [{ kind: 'gap', from: 20, to: 29, row: [{ t: 'block', lane: 0, z: 45 }] }],
   ],
   // One missing panel per chunk, and shorter. Two of them meant the second
   // opened while you were still committed to the lane the first pushed you
@@ -191,6 +219,9 @@ const FEATURES = {
   ],
 };
 
+/** Whether `z` is over a stretch where the road runs in a trench. */
+export const inTrench = (features, z) => features.some((f) => f.kind === 'dive' && z > f.from && z < f.to);
+
 /** True when an obstacle sits close enough to a feature to make it unfair. */
 function conflicts(o, features) {
   return features.some((f) => {
@@ -212,13 +243,12 @@ function conflicts(o, features) {
     // variants holding one obstacle each. Deck obstacles are exempt outright:
     // they are up there, not on the pad.
     if (f.kind === 'deck') return !o.deck && Math.abs(o.z - f.pad) < 7;
-    // The lip and the landing, plus the ramp back out. Everything between is
-    // trench floor and is exactly where obstacles belong.
-    if (f.kind === 'dive') {
-      return (o.z > f.from - 6 && o.z < f.from + 12) || Math.abs(o.z - f.out) < 7;
-    }
+    // The lip and the slide are its own: what stands there is its `row`.
+    if (f.kind === 'dive') return o.z > f.from - 6;
     // A gap spans every lane, so nothing may sit near either lip.
     if (f.kind === 'gap') return o.z > f.from - 9 && o.z < f.to + 6;
+    if (f.kind === 'laser') return Math.abs(o.z - f.z) < 10;
+    if (f.kind === 'popup') return Math.abs(o.z - f.z) < 9;
     if (f.kind === 'gust') return o.z > f.z - 9 && o.z < f.z + 11;
     if (f.kind === 'wilt') return o.lane === f.lane && Math.abs(o.z - f.z) < 6;
     if (f.kind === 'hole') return o.lane === f.lane && o.z > f.from - 7 && o.z < f.to + 3;
@@ -289,35 +319,6 @@ export function panelSpec(alt) {
  * 1.1 s — both while she is still up, which is the only time a drift means
  * anything. Past ~40 m she has landed and it is scenery.
  */
-/**
- * The Core's trench: a channel cut below the road.
- *
- * Built as walls plus a floor rather than as a hole, because the thing that
- * sells a descent is seeing the walls rise past you. The lip at the near end
- * is lit across the full width: it is the last thing she sees at road level
- * and the only warning she gets.
- */
-function trench(b, pal, f) {
-  const len = f.to - f.from;
-  const mid = -(f.from + len / 2);
-  const half = ROAD_HALF;
-  b.box('toon', 0, DIVE_Y, mid, half * 2, 0.4, len, shade(pal.road, 2.2));
-  b.box('emissive', 0, DIVE_Y + 0.4, mid, half * 2 - 1.2, 0.05, len, shade(pal.accentGlow, 0.3));
-  for (const side of [-1, 1]) {
-    b.box('toon', side * (half + 0.5), DIVE_Y, mid, 1.0, -DIVE_Y + 0.4, len, shade(pal.deck, 1.35));
-    b.box('emissive', side * half, DIVE_Y + 0.5, mid, 0.14, 0.3, len, shade(pal.edge, 0.45));
-    // rungs up the wall, which is what makes the depth readable as you fall
-    for (let z = f.from + 2; z < f.to; z += 3.5) {
-      b.box('chrome', side * (half - 0.1), DIVE_Y + 1.2, -z, 0.16, 0.12, 0.9, shade(pal.chrome, 0.7));
-      b.box('chrome', side * (half - 0.1), DIVE_Y + 3.0, -z, 0.16, 0.12, 0.9, shade(pal.chrome, 0.7));
-    }
-  }
-  // the lip: the edge she runs off, lit right across
-  b.box('emissive', 0, 0.04, -f.from, half * 2, 0.16, 0.5, shade(pal.accent, 0.7));
-  b.box('toon', 0, -0.5, -f.from, half * 2, 0.5, 0.6, shade(pal.deck, 1.2));
-  for (const lane of [0, 1, 2]) launchRamp(b, pal, LANE_X[lane], -f.out);
-}
-
 const STORM_PATTERNS = [
   // Lower road: barriers put you in the air, drifts are waiting when you get
   // there. Upper deck (`deck: true`): its own obstacles.
@@ -458,7 +459,7 @@ export function buildChunk(rng, pattern, materials, zone, { forks = false, rank 
       cells.push({
         lane: over && !over.rafts.includes(row.lane) ? over.rafts[0] : row.lane,
         z: -(row.z + i * 2.6),
-        y: row.alt !== undefined ? ALT_Y[row.alt] + FLIGHT_CENTRE : undefined,
+        y: row.alt !== undefined ? ALT_Y[row.alt] + FLIGHT_CENTRE : inTrench(features, row.z + i * 2.6) ? DIVE_Y + 1.15 : undefined,
       });
     }
   }
@@ -489,10 +490,13 @@ export function buildChunk(rng, pattern, materials, zone, { forks = false, rank 
     }
   }
 
+  b.dry = !!zone.props.shaft;
   DECOR[zone.props.decor].build(b, pal, rng, { L: CHUNK_LEN, features, props: zone.props });
+  if (zone.props.shaft) shaft(b, pal, rank);
   const liftOf = (o) => {
     const f = floorOf(o);
-    return f === null ? (o.deck ? DECK_Y : 0) : FLOOR_Y[f];
+    if (f !== null) return FLOOR_Y[f];
+    return o.deck ? DECK_Y : inTrench(features, o.z) ? DIVE_Y : 0;
   };
   const placed = [...kept, ...extra].map((o) => ({ ...o, lift: liftOf(o) }));
   for (const o of placed.filter((p) => !isDressed(p))) buildObstacle(b, pal, o, LANE_X[o.lane]);
@@ -520,7 +524,8 @@ export function buildChunk(rng, pattern, materials, zone, { forks = false, rank 
     else if (f.kind === 'rail') rail(b, pal, LANE_X[f.lane], f.from, f.to);
     else if (f.kind === 'press') capperFrame(b, pal, LANE_X[f.lane], -f.z);
     else if (f.kind === 'fork') forkGates(b, pal, f);
-    else if (f.kind === 'dive') trench(b, pal, f);
+    else if (f.kind === 'dive') flume(b, pal, f);
+    else if (f.kind === 'laser') laserPosts(b, pal, f);
     else if (f.kind === 'deck') {
       upperDeck(b, pal, f);
       // The pad spans the road: the launch is not a lane decision, it is a

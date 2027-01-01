@@ -11,7 +11,9 @@ import { bendUniforms, hillAt, slopeAt } from '../render/materials.js';
 import { makeRng } from '../core/rng.js';
 import { DEFAULT_ZONE, ZONES } from '../world/zones.js';
 import { LANE_X, FLOOR_Y, bendShape, RAIL_H, DECK_Y, DIVE_Y } from '../world/layout.js';
-import { RAFT_LEN, raftX } from '../world/movers.js';
+import { LASER, RAFT_LEN, raftX } from '../world/movers.js';
+import { Chase } from '../world/chase.js';
+import { Descent } from '../world/descent.js';
 import { PowerState, POWERUPS } from './powerups.js';
 import { TrickChain, SPIN_LADDER } from './tricks.js';
 
@@ -72,12 +74,22 @@ const TUNE = {
   ringBoost: 1.08,    // threading a hoop in The Vault
   ringCharge: 7,
   ringMiss: 0.93,
+  // Holding the inside of a bend on a zone that corners.
+  apexShape: 0.6,         // how hard the road has to bend to count
+  apexHold: 0.45,         // seconds on the inside lane
+  apexSpeed: 0.12,        // share of the zone's top speed
+  apexCharge: 5,
+  divePull: -9,           // vertical speed the lip gives her: the slide catches her
+  plungeEvery: 250,       // metres of depth between two read-outs
 };
 
 /** How far off a hammer's centre she can be and still be under it: half the
  *  head's 2.2 m face plus a shoulder. */
 const FLOOR_NAMES = ['LOW', 'MIDDLE', 'TOP'];
 const PRESS_REACH = 1.5;
+/** Lateral curve of a straight road, and the bend under which a corner is over. */
+const BEND_REST = 0.00042;
+const BEND_OVER = 0.3;
 
 /** Lets the game run headless in tests without branching on `if (sfx)`. */
 /**
@@ -105,6 +117,8 @@ export class Game {
     this.fizz = new Fizz(stage.scene, stage.materials);
     this.effects = new Effects(stage.scene, this.player);
     this.rush = new Rush(stage.scene, stage.materials);
+    this.chase = new Chase(stage.scene, stage.materials);
+    this.descent = new Descent(stage.scene);
     this.state = 'title';
     this.time = 0;
     this.shake = 0;
@@ -128,6 +142,8 @@ export class Game {
     this.track.setZone(zone);
     this.fizz.setZone(zone);
     this.rush.setZone(zone);
+    this.chase.setZone(zone);
+    this.descent.setZone(zone);
 
     // A zone can bend the rules: gravity on The Docks, crosswind on The
     // Heights, the whole speed envelope on The Core.
@@ -136,6 +152,8 @@ export class Game {
       gravity: GRAVITY * (ph.gravityScale ?? 1),
       jump: JUMP_V * (ph.jumpScale ?? 1),
       wind: ph.wind ?? 0,
+      laneSpeed: ph.laneSpeed,
+      doubleJump: !!ph.doubleJump,
     };
     // Flight replaces the whole vertical model: no gravity, no ground, and up
     // and down become a second axis of lanes.
@@ -203,6 +221,10 @@ export class Game {
     this.can.empty();
     this.draft = { row: 0, at: -9 };
     this.line = 0;
+    this.apex = { held: 0, done: false };
+    this.depth = 0;
+    this.depthSaid = 0;
+    this.chase.reset();
     this._lastTap = -9;
     if (this.basePace) this.pace = { ...this.basePace };
     this.track.reset();
@@ -286,7 +308,8 @@ export class Game {
     this.effects.spill(this.player);
     this.charge += TUNE.hitCharge;
     this._goFlat();
-    this.speed = Math.max(this.pace.start * 0.85, this.speed * TUNE.hitSpeedCut);
+    this.chase.stumble();
+    this.speed = Math.max(this._slowest(0.85), this.speed * TUNE.hitSpeedCut);
     this.player.stunned = TUNE.hitStun;
     this.safeT = TUNE.safeTime;
     this.run.clean = false;
@@ -396,9 +419,12 @@ export class Game {
   _collisions() {
     const p = this.player;
     const pTop = p.y + p.height;
+    // The bend leans her off her lane's centre for the eye. What she can touch
+    // is what stands in the lane she chose, so the lean is taken back off.
+    const px = p.x - p.bank;
     for (const o of this.track.nearObstacles(p.z, 22)) {
       const dz = Math.abs(o.z - p.z);
-      const dx = Math.abs(o.x - p.x);
+      const dx = Math.abs(o.x - px);
 
       const facing = o.type !== 'divider' && o.type !== 'bumper' && dx < 1.4 && this._sameLevel(o);
       if (facing && p.z - o.z < this.speed * TUNE.draftWindow && p.z > o.z) o.faced = true;
@@ -433,7 +459,7 @@ export class Game {
     // CELLS
     for (let i = this.track.cells.length - 1; i >= 0; i--) {
       const c = this.track.cells[i];
-      if (Math.abs(c.z - p.z) < 1.1 && Math.abs(c.x - p.x) < 1.2 && Math.abs(c.y - (p.y + 0.9)) < 1.5) {
+      if (Math.abs(c.z - p.z) < 1.1 && Math.abs(c.x - px) < 1.2 && Math.abs(c.y - (p.y + 0.9)) < 1.5) {
         this.track.cells.splice(i, 1);
         this.charge = Math.min(TUNE.maxCharge, this.charge + TUNE.cellCharge * this.power.cellFactor());
         this.run.cells++;
@@ -445,7 +471,7 @@ export class Game {
     // POWER-UPS
     for (let i = this.track.powers.length - 1; i >= 0; i--) {
       const pu = this.track.powers[i];
-      if (Math.abs(pu.z - p.z) < 1.4 && Math.abs(pu.x - p.x) < 1.5 && Math.abs(pu.y - (p.y + 0.9)) < 1.9) {
+      if (Math.abs(pu.z - p.z) < 1.4 && Math.abs(pu.x - px) < 1.5 && Math.abs(pu.y - (p.y + 0.9)) < 1.9) {
         this.track.powers.splice(i, 1);
         this.effects.drink(p, POWERUPS[pu.key].colour);
         if (pu.key === 'fizz') {
@@ -479,6 +505,12 @@ export class Game {
    * it costs a chunk of charge, all your speed and your clean run, and hauls
    * you back to the middle lane.
    */
+  /**
+   * The slowest a mistake can leave her, as a share of the start pace. Where
+   * the holes need speed to cross, losing it would only buy the next fall.
+   */
+  _slowest(share) { return this.pace.start * (this.player.physics.doubleJump ? 1 : share); }
+
   /** A crash loses the pressure, the slipstream and the current. */
   _goFlat() {
     this.can.empty();
@@ -545,7 +577,7 @@ export class Game {
     const p = this.player;
     this.charge += TUNE.fallCharge;
     this._goFlat();
-    this.speed = Math.max(this.pace.start * 0.8, this.speed * 0.55);
+    this.speed = Math.max(this._slowest(0.8), this.speed * 0.55);
     p.stunned = 0.75;
     p.grinding = null;
     p.airborne = false;
@@ -585,6 +617,7 @@ export class Game {
     const def = this.tricks.add(key);
     if (!def) return;
     this._shake(key, def.value);
+    if (!def.free) this.chase.push(def.value);
     this.hud.showTrick(this.tricks, def.label);
     this.player.playPose(key);
   }
@@ -609,7 +642,10 @@ export class Game {
       if (f.kind === 'swell') this._teach('swell', 'JUMP THE WAVE');
       else if (f.kind === 'spring') this._teach('spring', 'HIT THE LIT PAD — THE GREY ONE IS DEAD');
       else if (f.kind === 'rail') this._teach('rail', 'LAND ON THE RAIL');
+      else if (f.kind === 'gap' && p.physics.doubleJump) this._teach('gap', 'JUMP TWICE');
       else if (f.kind === 'gap') this._teach(f.rafts ? 'raft' : 'gap', f.rafts ? 'LAND ON A CRATE' : 'JUMP THE GAP');
+      else if (f.kind === 'laser') this._teach('laser', 'JUMP LOW — SLIDE HIGH');
+      else if (f.kind === 'popup') this._teach('popup', 'WAIT FOR THE POP-UP');
       else if (f.kind === 'hole') this._teach('hole', 'NO DECK — SWITCH LANE');
       else if (f.kind === 'fork') this._teach('fork', 'LEFT IS FAST — RIGHT IS CALM');
       else if (f.kind === 'belt') this._teach('belt', 'RIDE THE MINT BELT');
@@ -635,6 +671,7 @@ export class Game {
     const p = this.player;
     this.onBadBelt = false;
     this._teachAhead();
+    this._apex(dt);
 
     // The Heights has no railings, and the gusts are strong enough to carry
     // the outer lane over the edge. Standing still is not a strategy.
@@ -717,6 +754,7 @@ export class Game {
         if (inside && p.floor === 0 && !f.done) {
           f.done = true;
           p.floor = DIVE_Y;
+          p.vy = Math.min(p.vy, TUNE.divePull);
           this._teach('dive', 'THE FLOOR IS GONE');
           this.sfx.slide();
         }
@@ -726,7 +764,7 @@ export class Game {
           f.usedOut = true;
           p.airborne = true;
           p.sliding = 0;
-          p.vy = Math.sqrt(2 * -p.gravityNow * (-DIVE_Y + 2.2));
+          p.vy = Math.sqrt(2 * -p.gravityNow * (-DIVE_Y + 0.8));
           this._trick('bigAir');
           this._bigAir = true;
           this.sfx.jump();
@@ -788,6 +826,26 @@ export class Game {
           this.charge = Math.min(TUNE.maxCharge, this.charge + TUNE.ringCharge);
           this._trick('thread');
           this.sfx.clean();
+        }
+        continue;
+      }
+
+      if (f.kind === 'laser') {
+        if (f.done || p.z > f.z) continue;
+        f.done = true;
+        const clear = f.high ? p.y + p.height < LASER.high : p.y > LASER.low;
+        if (!clear) { this._hit(); continue; }
+        this.charge = Math.min(TUNE.maxCharge, this.charge + TUNE.springCharge);
+        this._trick('thread');
+        this.sfx.clean();
+        continue;
+      }
+
+      if (f.kind === 'popup') {
+        if (f.done || p.z > f.z + 0.5) continue;
+        if (Math.abs(f.x - p.x) < 1.15 + PLAYER.radius) { f.done = true; this._hit(); } else if (p.z < f.z - 0.5) {
+          f.done = true;
+          this._trick('close');
         }
         continue;
       }
@@ -944,9 +1002,46 @@ export class Game {
     this.sfx.surf();
   }
 
+  /** THE HEARTLINE: the inside lane of a bend, held long enough, throws her out faster. */
+  _apex(dt) {
+    const { apex, curveRate } = this.zone.props;
+    if (!apex) return;
+    const shape = bendShape(this.player.z, curveRate);
+    if (Math.abs(shape) < BEND_OVER) this.apex = { held: 0, done: false };
+    if (this.apex.done || Math.abs(shape) < TUNE.apexShape) return;
+    const inside = shape > 0 ? 2 : 0;
+    this.apex.held = this.player.lane === inside ? this.apex.held + dt : 0;
+    if (this.apex.held < TUNE.apexHold) return;
+    this.apex.done = true;
+    this.charge = Math.min(TUNE.maxCharge, this.charge + TUNE.apexCharge);
+    this.surge.add('apex', TUNE.apexSpeed * this.pace.max, TUNE.lineHold);
+    this._trick('apex');
+    this.sfx.surf();
+  }
+
+  /** THE BLUE SCREEN: the crash behind her closes in, and bites when it arrives. */
+  _chased(dt) {
+    const event = this.chase.advance(dt);
+    if (event === 'near') {
+      this.hud.toast('BEHIND YOU', 'warn');
+      this.sfx.splash();
+    } else if (event === 'bite') {
+      this._hit();
+    }
+  }
+
+  /** THE CORE: how far down she is, said out loud now and then. */
+  _plunge(dt) {
+    this.depth += slopeAt(this.player.z, this.hill) * this.speed * dt;
+    if (this.depth < this.depthSaid + TUNE.plungeEvery) return;
+    this.depthSaid += TUNE.plungeEvery;
+    this.hud.toast(`DEPTH ${this.depthSaid} M`, 'relay');
+  }
+
   _curve(dt) {
     const amp = this.zone.props.curve;
     if (!amp) {
+      bendUniforms.uBendX.value = BEND_REST;
       this.roll = THREE.MathUtils.lerp(this.roll || 0, 0, 0.06);
       this.player.bank = 0;
       return;
@@ -954,13 +1049,13 @@ export class Game {
     const z = this.player.z;
     const rate = this.zone.props.curveRate || 1;
     const shape = bendShape(z, rate);
-    bendUniforms.uBendX.value = 0.00042 + shape * amp;
+    bendUniforms.uBendX.value = BEND_REST + shape * amp;
     // Positive `shape` swings the road ahead towards +x, i.e. a right-hander,
     // and the outside of a right-hander is to her left. Hence the minus.
     this.player.bank = -shape * (this.zone.props.drift || 0);
     // The other zones name their verb when its object comes into view. A
     // corner has no object, so it is named the first time it actually pulls.
-    if (Math.abs(this.player.bank) > 0.45) this._teach('bank', 'THE BEND PUSHES YOU WIDE');
+    if (Math.abs(this.player.bank) > 0.35) this._teach('bank', 'HUG THE INSIDE');
     // Roll follows the bend, damped: a camera that snapped to it would read as
     // the horizon twitching rather than as a corner being taken.
     this.roll = THREE.MathUtils.lerp(this.roll || 0, -shape * 0.16, Math.min(1, 2.4 * dt));
@@ -1013,20 +1108,20 @@ export class Game {
     // and the road she is meant to be looking down at is off the top.
     // The camera follows the floor, but not all the way down. It sits 7.8 m
     // behind her, so at the bottom of a 5.2 m trench a straight follow put it
-    // below road level and inside the wall behind her — the shot was solid
-    // geometry. Keeping most of the drop means it looks down INTO the trench,
-    // which is the angle that sells the descent anyway.
+    // inside the wall behind her for the first frames. An eighth of the drop is
+    // enough to clear the lip; more than that and she leaves the frame.
     // The trench lift is The Core's, and it must not apply to THE STACK. There
     // the lowest road is a road, not a hole to peer into: keeping most of the
     // drop parked the camera eight metres over her head and the floor change
     // read as the world moving rather than as her moving.
-    const lift = (p.floor < 0 && !this.zone.props.floors) ? -p.floor * 0.78 : 0;
+    const lift = (p.floor < 0 && !this.zone.props.floors) ? -p.floor * 0.12 : 0;
     const ground = hillAt(p.z + back, this.hill) + p.floor + lift;
     const air = p.y - p.floor;
     // Lower on THE STACK, and that is a clearance figure rather than a taste
     // one: from the bottom road there is a ceiling four metres over her, and a
     // camera at the usual 4.0 sat inside its ribs.
-    const eye = this.zone.props.floors ? 3.0 : 4.0;
+    // Lower on The Core too: the slope already lifts the camera behind her.
+    const eye = this.zone.props.floors ? 3.0 : this.zone.props.drop ? 3.3 : 4.0;
     const targetY = ground + (p.flying ? 2.4 + p.y * 0.85 : eye + air * 0.32);
     cam.position.x += (targetX - cam.position.x) * Math.min(1, 7 * dt);
     // Faster on a zone where the floor itself moves. At 5 the camera took the
@@ -1054,10 +1149,11 @@ export class Game {
       // it sits on the flat and the whole thing was invisible. Holding the aim
       // at her own height lets the road fall away below the horizon, which is
       // the only thing that actually reads as descending.
-      hillAt(p.z, this.hill) + p.floor + lift * 0.45 + (p.flying ? 0.9 + p.y * 0.8 : 1.7 + air * 0.28),
+      hillAt(p.z, this.hill) + this._dip() + p.floor + lift * 0.45 + (p.flying ? 0.9 + p.y * 0.8 : 1.7 + air * 0.28),
       p.z - 16,
     );
     cam.lookAt(this._tmp);
+    this.stage.levelBackdrop?.(this.zone.props.drop ? cam.rotation.x : 0);
     if (this.roll) cam.rotateZ(this.roll);
 
     // Widening alone slows the far road on screen; it is paired with `closer`.
@@ -1112,6 +1208,7 @@ export class Game {
       // below. One number, applied to everything the player can perceive, so
       // the effect is exactly what it looks like.
       this.slow = this.power.has('syrup') ? POWERUPS.syrup.speed : 1;
+      this.player.tempo = this.slow;
       this.player.update(dt, this.speed * this.slow, this.time);
       // STATIC keeps the trick window open, so the chain climbs instead of
       // banking. Nothing else: one rule, visible in the counter she is already
@@ -1129,7 +1226,10 @@ export class Game {
         // plunge, and a plunge that cannot take you past your own top speed is
         // just a texture on the road. The overspeed is what makes a descent
         // something you feel in your thumbs rather than something you look at.
-        const slope = slopeAt(this.player.z, this.hill);
+        // On a road that only goes down, the mean slope is the zone's own pace:
+        // what she feels is the steep parts against the gentle ones.
+        const slope = slopeAt(this.player.z, this.hill) - (this.zone.props.drop || 0);
+        if (this.zone.props.drop) this._plunge(dt);
         const pull = this.zone.props.slopePull ?? TUNE.slopePull;
         const over = this.zone.props.overspeed ?? 8;
         this.speed = Math.max(
@@ -1143,6 +1243,7 @@ export class Game {
       this._collisions();
       this._features(dt);
       this._waves(dt);
+      if (this.chase.on) this._chased(dt);
 
       // Landing is a state transition, not an event the player object emits.
       if (!this._wasAirborne && this.player.airborne) {
@@ -1193,6 +1294,8 @@ export class Game {
     bendUniforms.uPlayerZ.value = this.player.z;
     this.track.update(this.player.z, this.tier, this.time, this.speed);
     const moving = this.state === 'running';
+    this.chase.update(this.player.z, this.time);
+    this.descent.update(this.player.z, this.hill, this.run.distance / (this.zone.length || 1), this.time);
     this.fizz.update(dt, this.player, moving ? this.speed : 0);
     this.effects.update(dt, this.time, this.player, this.power, this.track.cells, moving ? this.speed : 0);
     this.rush.update(dt, this.player, moving ? this.speed : 0, moving ? this.sense : 0);
@@ -1208,6 +1311,15 @@ export class Game {
     }
 
     this._camera(dt);
+  }
+
+  /**
+   * How far below her the camera aims on a road that only falls. A fifth of the
+   * slope and no more: tilted along with the road, the camera shows a flat one.
+   * The fall is the gap left between the horizon and the end of the road.
+   */
+  _dip() {
+    return this.zone.props.drop ? (hillAt(this.player.z - 16, this.hill) - hillAt(this.player.z, this.hill)) * 0.2 : 0;
   }
 
   /** A run can be suspended and picked back up without losing anything. */
@@ -1234,19 +1346,27 @@ export class Game {
     if (kind === 'jump' || kind === 'pop') {
       const twice = this.time - this._lastTap < TUNE.doubleTap;
       this._lastTap = this.time;
-      if (this.can.full && (twice || kind === 'pop')) { this._openCan(); return; }
+      if (this.can.full && (twice || kind === 'pop')) {
+        this._openCan();
+        // Over a hole the second tap is also her second jump.
+        if (kind === 'pop' || !this.player.canDouble) return;
+      }
       if (kind === 'pop') return;
     }
     const wasAirborne = this.player.airborne;
     const wasSliding = this.player.sliding > 0;
     const wasGrinding = !!this.player.grinding;
     const wasLane = this.player.lane;
+    const second = kind === 'jump' && this.player.canDouble && this.player.stunned <= 0;
     this.player.intent(kind);
     if (this.player.flying) return;
 
     if (kind === 'jump' && (!wasAirborne || wasGrinding)) {
       this.sfx.jump();
       this._trick('ollie');
+    } else if (second) {
+      this.sfx.jump();
+      this._trick('double');
     } else if (kind === 'jump' && wasAirborne) {
       this._spin();
     } else if ((kind === 'left' || kind === 'right') && wasAirborne && !wasGrinding
