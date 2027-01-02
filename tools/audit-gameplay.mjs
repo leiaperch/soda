@@ -130,7 +130,7 @@ function decide(g, bot) {
       c += { avoid: 20, jump: 2, slide: 2, gap: 2, press: 5, ground: 4, rail: -3, seek: -6, ride: -3, drag: 4, cell: -1.2 }[t.need] * near;
     }
     const step = Math.sign(lane - p.lane);
-    if (step && lanes[p.lane + step].some((t) => !SOFT.has(t.need) && t.dist < v * (p.physics.laneSpeed ? 0.42 : 0.22))) c += 40;
+    if (step && lanes[p.lane + step].some((t) => !SOFT.has(t.need) && t.dist < v * 0.22)) c += 40;
     return c;
   };
   if (p.canDouble && p.vy < 1) {

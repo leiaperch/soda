@@ -321,6 +321,13 @@ export class Track {
       this.scene.add(chunk.group);
       this.variants.push(chunk);
     }
+    // The first stretch in front of her: nothing on it but cells, so the rule
+    // of the zone can be read before it is needed.
+    this.runway = buildChunk(this.rng, pickPattern(this.rng, 0, zone.props.flight, zone.props.storm), this.materials, donors ? medleyZone(zone, donors[0], 0) : zone, { bare: true });
+    Object.assign(this.runway, { forks: false, padLane: null, branch: -1, easy: false });
+    this.runway.group.visible = false;
+    this.scene.add(this.runway.group);
+    this.variants.push(this.runway);
     this.relayPool.setZone(zone);
     this.swellPool.setZone(zone);
     this.capperPool.setZone(zone);
@@ -371,7 +378,7 @@ export class Track {
     // only that half of the pool is eligible. Before the first fork there is
     // no commitment yet and branch 0 is the main line.
     const branch = this.zone && this.zone.props.fork ? (this.branch ?? 0) : null;
-    const free = this.variants.filter((v) => !v.inUse && (branch === null || v.branch === branch));
+    const free = this.variants.filter((v) => v !== this.runway && !v.inUse && (branch === null || v.branch === branch));
     const forkDue = this.chunkIndex - this.lastFork >= FORK_EVERY;
     // Each rule narrows the pool only while something is left in it. The
     // branch filter above is the one that never relaxes.
@@ -400,7 +407,7 @@ export class Track {
   }
 
   _spawn(tier) {
-    const variant = this._freeVariant(tier);
+    const variant = this.chunkIndex === 1 ? this.runway : this._freeVariant(tier);
     if (!variant) return;
     variant.inUse = true;
     variant.group.visible = true;

@@ -95,7 +95,7 @@ export class FloodPool extends Pool {
 export const LASER = { low: 0.85, high: 1.35 };
 /** Seconds between two switches, and how long before she arrives a fence stops switching. */
 const LASER_BEAT = 1.3;
-const LASER_HOLD = 1.25;
+const LASER_HOLD = 2;
 
 /** THE CLUB: fences of light, low or high. */
 export class LaserPool {
@@ -115,7 +115,8 @@ export class LaserPool {
     const fences = features.filter((f) => f.kind === 'laser' && f.z < playerZ + 0.4);
     for (const f of fences) {
       // Held once she is committed, so what she reads is what she meets.
-      if (playerZ - f.z > speed * LASER_HOLD) f.high = (Math.floor(time / LASER_BEAT) + f.phase) % 2 === 0;
+      f.held = playerZ - f.z <= speed * LASER_HOLD;
+      if (!f.held) f.high = (Math.floor(time / LASER_BEAT) + f.phase) % 2 === 0;
     }
     const at = (f) => ({ x: 0, y: 0, z: f.z });
     this.low.place(fences.filter((f) => !f.high).map(at));
@@ -124,7 +125,7 @@ export class LaserPool {
 }
 
 const POPUP_BEAT = 1.15;
-const POPUP_HOLD = 1.2;
+const POPUP_HOLD = 1.9;
 const POPUP_GLIDE = 9;
 
 /** THE DESKTOP: windows that hop from one lane to the next. */
@@ -138,7 +139,8 @@ export class PopupPool extends Pool {
     this.seen = time;
     const windows = features.filter((f) => f.kind === 'popup' && f.z < playerZ + 3);
     for (const f of windows) {
-      if (playerZ - f.z > speed * POPUP_HOLD) f.to = (Math.floor(time / POPUP_BEAT) + f.phase) % 2 ? f.b : f.a;
+      f.held = playerZ - f.z <= speed * POPUP_HOLD && f.to !== undefined;
+      if (!f.held) f.to = (Math.floor(time / POPUP_BEAT) + f.phase) % 2 ? f.b : f.a;
       f.x += (LANE_X[f.to ?? f.a] - f.x) * Math.min(1, POPUP_GLIDE * dt);
     }
     this.place(windows.map((f) => ({ x: f.x, y: 0, z: f.z })));

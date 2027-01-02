@@ -43,7 +43,7 @@ const POSES = {
   spin360: { time: 0.4, pitch: -0.08, roll: -0.38, spin: -Math.PI * 2 },
   spin720: { time: 0.46, pitch: 0.1, roll: 0.44, spin: Math.PI * 4 },
 };
-const LANE_SPEED = 12;
+const LANE_SPEED = 15;
 
 export const PLAYER = {
   radius: 0.52,
@@ -243,7 +243,8 @@ export class Player {
   }
 
   intent(kind) {
-    if (this.stunned > 0) return;
+    // A hit costs her the jump and the slide, never the steering.
+    if (this.stunned > 0 && !this.flying && !this.floors && (kind === 'jump' || kind === 'slide')) return;
     if (kind === 'left' && this.lane > 0) this.lane--;
     else if (kind === 'right' && this.lane < LANE_X.length - 1) this.lane++;
     else if (this.flying) {
@@ -405,7 +406,7 @@ export class Player {
       : 0;
     const targetX = LANE_X[this.lane] + this.wind + this.bank;
     const dx = targetX - this.x;
-    this.x += dx * Math.min(1, (this.physics.laneSpeed ?? LANE_SPEED) * dt);
+    this.x += dx * Math.min(1, LANE_SPEED * dt);
 
     if (this.floors) {
       // She rides the road she chose. The move between them is a settle rather

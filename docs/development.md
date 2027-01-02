@@ -26,7 +26,7 @@ npm run android:open      # open the project in Android Studio
 
 Gradle needs a JDK 17+; Android Studio ships one at
 `C:\Program Files\Android\Android Studio\jbr`, so set `JAVA_HOME` to it. The
-debug APK comes out at 38 MB, targeting API 36, portrait-locked, minSdk 24.
+debug APK comes out at about 66 MB, targeting API 36, portrait-locked, minSdk 24.
 
 **Signing.** `android/app/build.gradle` reads `android/keystore.properties`,
 which is gitignored, and falls back to an unsigned release if the file is

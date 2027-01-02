@@ -624,7 +624,7 @@ export const ZONES = [
       // is for the eye: at 1.3 it put her inside the neighbouring lane's
       // obstacles, and she crashed on things she had already avoided. What the
       // corner asks for now is paid, not taxed: `apex` rewards the inside lane.
-      curve: 0.002, curveRate: 2.2, drift: 0.75, apex: true,
+      curve: 0.002, curveRate: 2.2, drift: 0.3, apex: true,
       feature: null,
     },
   },
@@ -786,7 +786,7 @@ export const ZONES = [
     id: 'mall',
     name: 'THE MALL',
     subtitle: 'BUBBLE TEA, LEVEL TWO',
-    mechanic: 'Mint belts carry you, red ones drag you back and burn your charge. Change lane for them.',
+    mechanic: 'Mint belt: faster. Red belt: change lane.',
     built: true,
     length: 2400,
     track: 'audio/bubble-mall.mp3',
@@ -828,11 +828,11 @@ export const ZONES = [
     id: 'rink',
     name: 'THE RINK',
     subtitle: 'BLACK ICE, BLUE SLUSH',
-    mechanic: 'You are on ice: a lane change starts late and slides. Turn early.',
+    mechanic: 'Hold your lane to build up speed. Changing lane breaks it.',
     built: true,
     length: 2400,
     track: 'audio/ice-crush.mp3',
-    physics: { startSpeed: 19, maxSpeed: 32, speedRamp: 0.17, laneSpeed: 4 },
+    physics: { startSpeed: 19, maxSpeed: 32, speedRamp: 0.17 },
     sky: [
       [0.00, '#04123a'], [0.22, '#0a3a7a'], [0.40, '#14c8b8'],
       [0.50, '#e8fffa'], [0.60, '#9ad8ff'], [1.00, '#1a4a9a'],
@@ -855,8 +855,8 @@ export const ZONES = [
     facades: ['#ff3fa8', '#1fa8ff', '#8a5cff', '#14d8b0', '#eefaff', '#fff04a'],
     props: {
       decor: 'rink', soda: true,
-      // `laneSpeed` is a third of everyone else's: she clears a lane in about a
-      // quarter of a second instead of a tenth.
+      // Holding a lane builds speed, changing it starts over. See `_glide()`.
+      glide: true,
       powers: ['syrup', 'fizz', 'magnet'],
       obstacleKit: {
         barrier: ['icecubes', 'discs', 'suitcase'],
@@ -872,7 +872,7 @@ export const ZONES = [
     id: 'flume',
     name: 'THE FLUME',
     subtitle: 'WATER PARK, NO LIFEGUARD',
-    mechanic: 'The road drops into the slide. Play it from the bottom, the ramp throws you back out.',
+    mechanic: 'The road drops. At the bottom, dodge what blocks it.',
     built: true,
     length: 2500,
     track: 'audio/splash-zone.mp3',
@@ -914,7 +914,7 @@ export const ZONES = [
     id: 'club',
     name: 'THE CLUB',
     subtitle: 'ULTRAVIOLET, NO CLOCKS',
-    mechanic: 'Laser fences switch between low and high. Jump the low, slide the high.',
+    mechanic: 'Low laser: jump. High laser: slide.',
     built: true,
     length: 2400,
     track: 'audio/laser-kiss.mp3',
@@ -957,7 +957,7 @@ export const ZONES = [
     id: 'gumball',
     name: 'THE GUMBALL',
     subtitle: 'CHEW, BLOW, POP',
-    mechanic: 'The holes are too wide for one jump. Jump again in the air.',
+    mechanic: 'Wide holes: jump, then jump again in the air.',
     built: true,
     length: 2500,
     track: 'audio/double-bubble.mp3',
@@ -1001,7 +1001,7 @@ export const ZONES = [
     id: 'desktop',
     name: 'THE DESKTOP',
     subtitle: 'YOU HAVE 99 NEW MESSAGES',
-    mechanic: 'Pop-ups hop between two lanes, then hold still when you get close. Wait, then pick.',
+    mechanic: 'A window lands in your lane: change lane.',
     built: true,
     length: 2600,
     track: 'audio/popup-princess.mp3',
@@ -1043,7 +1043,7 @@ export const ZONES = [
     id: 'pocket',
     name: 'THE POCKET',
     subtitle: 'FEED IT OR LOSE IT',
-    mechanic: 'No RELAY here. Only the cells keep you alive, so go and get them.',
+    mechanic: 'No RELAY here. Grab the cells to stay alive.',
     built: true,
     length: 2400,
     track: 'audio/feed-me.mp3',
@@ -1087,7 +1087,7 @@ export const ZONES = [
     id: 'bluescreen',
     name: 'THE BLUE SCREEN',
     subtitle: 'A FATAL ERROR HAS OCCURRED',
-    mechanic: 'The crash is right behind you. Tricks push it back, mistakes let it in.',
+    mechanic: 'The crash follows you. Jump and tap in the air to push it back.',
     built: true,
     length: 2800,
     track: 'audio/blue-screen.mp3',

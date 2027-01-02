@@ -383,7 +383,7 @@ const DRESSINGS = 3;
  * mesh, the obstacles in `dressings`, one merged set per passage. CELLS and
  * RELAYS are pooled separately since they disappear.
  */
-export function buildChunk(rng, pattern, materials, zone, { forks = false, rank = 0 } = {}) {
+export function buildChunk(rng, pattern, materials, zone, { forks = false, rank = 0, bare = false } = {}) {
   const pal = resolvePalette(zone);
   const b = new Builder({ outward: true });
   const flight = !!zone.props.flight;
@@ -447,6 +447,12 @@ export function buildChunk(rng, pattern, materials, zone, { forks = false, rank 
   if (zone.props.bumpers && !kept.some((o) => o.t === 'bumper')) {
     if (kept.length) kept[0] = { ...kept[0], t: 'bumper' };
     else kept.push({ t: 'bumper', lane: 1, z: 24 });
+  }
+
+  if (bare) {
+    kept.length = 0;
+    // The current in The Vault is drawn through its hoops, and a hoop hurts nobody.
+    if (!flight) features.length = 0;
   }
 
   // Road first, but it has to know the features: on The Docks the gaps are

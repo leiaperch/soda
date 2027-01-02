@@ -81,6 +81,16 @@ const TUNE = {
   apexCharge: 5,
   divePull: -9,           // vertical speed the lip gives her: the slide catches her
   plungeEvery: 250,       // metres of depth between two read-outs
+  introTime: 5,           // seconds the zone card stays up
+  landEarly: 0.18,        // a jump asked this long before landing still counts
+  // The Rink: seconds in one lane to full glide, and what it is worth.
+  glideTime: 3.5,
+  glideSpeed: 0.3,        // share of the zone's top speed
+  glideCharge: 3.5,       // per second
+  cueFrom: 1.15,          // seconds ahead at which a move is announced
+  cueGo: 0.42,            // and at which it has to be made
+  cueGoGap: 0.3,          // later over a hole: too early lands in it
+  cueTimes: 5,            // times a run each reason is explained
 };
 
 /** How far off a hammer's centre she can be and still be under it: half the
@@ -152,7 +162,6 @@ export class Game {
       gravity: GRAVITY * (ph.gravityScale ?? 1),
       jump: JUMP_V * (ph.jumpScale ?? 1),
       wind: ph.wind ?? 0,
-      laneSpeed: ph.laneSpeed,
       doubleJump: !!ph.doubleJump,
     };
     // Flight replaces the whole vertical model: no gravity, no ground, and up
@@ -226,6 +235,11 @@ export class Game {
     this.depthSaid = 0;
     this.chase.reset();
     this._lastTap = -9;
+    this.glide = 0;
+    this._queued = null;
+    this.cued = new Map();
+    this.hud.cue(null);
+    this.hud.meter(null);
     if (this.basePace) this.pace = { ...this.basePace };
     this.track.reset();
     this.player.reset();
@@ -264,6 +278,7 @@ export class Game {
 
   _finish() {
     this._bankChain();
+    this.hud.cue(null);
     this.state = 'clear';
     this.run.cleared = true;
     this.player.celebrate();
@@ -518,6 +533,7 @@ export class Game {
     this.surge.clear();
     this.draft.row = 0;
     this.line = 0;
+    this.glide = 0;
   }
 
   /** Whether an obstacle is on the surface or altitude she is at. */
@@ -617,16 +633,18 @@ export class Game {
     const def = this.tricks.add(key);
     if (!def) return;
     this._shake(key, def.value);
-    if (!def.free) this.chase.push(def.value);
+    // A spin is free, so it buys half: still the move to make with a crash behind.
+    this.chase.push(def.free ? def.value / 2 : def.value);
     this.hud.showTrick(this.tricks, def.label);
     this.player.playPose(key);
   }
 
   /** Says a thing once per run, the first time it can possibly matter. */
   _teach(key, text) {
-    if (this.taught.has(key)) return;
+    // The rule of the zone is still on screen: one thing to read at a time.
+    if (this.taught.has(key) || this.time < TUNE.introTime) return;
     this.taught.add(key);
-    this.hud.toast(text, 'relay');
+    this.hud.toast(text, 'relay', 2400);
   }
 
   /**
@@ -639,19 +657,9 @@ export class Game {
     for (const f of this.track.nearFeatures(p.z, 70)) {
       const z = f.z !== undefined ? f.z : f.startZ;
       if (p.z - z < 12 || p.z - z > 60) continue;
-      if (f.kind === 'swell') this._teach('swell', 'JUMP THE WAVE');
-      else if (f.kind === 'spring') this._teach('spring', 'HIT THE LIT PAD — THE GREY ONE IS DEAD');
-      else if (f.kind === 'rail') this._teach('rail', 'LAND ON THE RAIL');
-      else if (f.kind === 'gap' && p.physics.doubleJump) this._teach('gap', 'JUMP TWICE');
-      else if (f.kind === 'gap') this._teach(f.rafts ? 'raft' : 'gap', f.rafts ? 'LAND ON A CRATE' : 'JUMP THE GAP');
-      else if (f.kind === 'laser') this._teach('laser', 'JUMP LOW — SLIDE HIGH');
-      else if (f.kind === 'popup') this._teach('popup', 'WAIT FOR THE POP-UP');
-      else if (f.kind === 'hole') this._teach('hole', 'NO DECK — SWITCH LANE');
+      if (f.kind === 'spring') this._teach('spring', 'HIT THE LIT PAD — THE GREY ONE IS DEAD');
+      else if (f.kind === 'gap' && f.rafts) this._teach('raft', 'LAND ON A CRATE');
       else if (f.kind === 'fork') this._teach('fork', 'LEFT IS FAST — RIGHT IS CALM');
-      else if (f.kind === 'belt') this._teach('belt', 'RIDE THE MINT BELT');
-      else if (f.kind === 'ring') {
-        this._teach('ring', p.flying ? 'FLY THROUGH THE HOOP' : 'THREAD THE HOOP');
-      } else if (f.kind === 'press') this._teach('press', 'SLIDE UNDER THE HAMMER');
     }
     if (this.zone.props.bumpers) {
       const b = this.track.nearObstacles(p.z, 60).find((o) => o.type === 'bumper' && p.z - o.z > 10);
@@ -1022,12 +1030,103 @@ export class Game {
   /** THE BLUE SCREEN: the crash behind her closes in, and bites when it arrives. */
   _chased(dt) {
     const event = this.chase.advance(dt);
+    this.hud.meter('CRASH', 1 - this.chase.gap / 46, this.chase.gap < 16);
     if (event === 'near') {
-      this.hud.toast('BEHIND YOU', 'warn');
+      this.hud.toast('BEHIND YOU — DO TRICKS', 'warn', 1800);
       this.sfx.splash();
     } else if (event === 'bite') {
       this._hit();
     }
+  }
+
+  /** THE RINK: the longer she holds a lane, the faster the ice carries her. */
+  _glide(dt) {
+    this._teach('glide', 'HOLD YOUR LANE');
+    this.glide = Math.min(1, this.glide + dt / TUNE.glideTime);
+    this.surge.add('glide', TUNE.glideSpeed * this.glide * this.pace.max, 0.2);
+    this.charge = Math.min(TUNE.maxCharge, this.charge + TUNE.glideCharge * this.glide * dt);
+    this.hud.meter('GLIDE', this.glide);
+  }
+
+  /** A jump or a slide asked while she could not do it, done as soon as she can. */
+  _replay() {
+    const q = this._queued;
+    if (!q) return;
+    if (this.time > q.until) { this._queued = null; return; }
+    if (this.player.stunned > 0 || this.player.airborne) return;
+    this._queued = null;
+    this._act(q.kind);
+  }
+
+  /** The adjacent lane that is open around `z`, as an order, or null. */
+  _wayOut(z) {
+    const p = this.player;
+    const shut = (lane) => this.track.nearObstacles(p.z, 90)
+      .some((o) => o.type !== 'bumper' && Math.abs(o.z - z) < 7 && Math.abs(o.x - LANE_X[lane]) < 1.4)
+      || this.track.nearFeatures(p.z, 90).some((f) => (f.kind === 'hole' && f.lane === lane && z <= f.startZ + 4 && z >= f.endZ - 4)
+        || (f.kind === 'popup' && (f.to ?? f.a) === lane && Math.abs(f.z - z) < 7));
+    const side = [p.lane - 1, p.lane + 1].filter((l) => l >= 0 && l <= 2).find((l) => !shut(l));
+    return side === undefined ? null : (side < p.lane ? 'left' : 'right');
+  }
+
+  /** What a thing ahead asks of her where she is now: one of the HUD's cues, or null. */
+  _asks(f) {
+    const p = this.player;
+    const to = (lane) => (lane === p.lane ? null : lane < p.lane ? 'left' : 'right');
+    if (f.spec) {
+      if (Math.abs(f.x - LANE_X[p.lane]) > 1.4 || !(this._sameLevel(f) || (f.lift < 0 && p.floor === 0))) return null;
+      if (p.flying || p.floors || ['bumper', 'hedge', 'drift'].includes(f.type)) return null;
+      return { barrier: 'jump', gate: 'slide' }[f.type] || this._wayOut(f.z);
+    }
+    switch (f.kind) {
+      case 'laser': return f.held ? (f.high ? 'slide' : 'jump') : null;
+      case 'popup': return f.held && f.to === p.lane ? this._wayOut(f.z) : null;
+      case 'gap': return p.physics.doubleJump && f.startZ - f.endZ > 20 ? 'double' : 'jump';
+      case 'hole': return f.lane === p.lane ? this._wayOut(f.startZ) : null;
+      case 'press': return f.lane === p.lane ? 'slide' : null;
+      case 'rail': return f.lane === p.lane ? 'jump' : null;
+      case 'spring': return to(f.lane);
+      case 'gust': return 'slide';
+      case 'belt': return f.dir > 0 ? to(f.lane) : f.lane === p.lane ? this._wayOut(f.startZ) : null;
+      case 'flood': return !p.floors || f.floor !== p.level ? null : p.level < FLOOR_Y.length - 1 ? 'up' : 'down';
+      case 'ring': {
+        if (!p.flying) return f.lane === p.lane ? (f.mode === 'high' ? 'jump' : 'slide') : null;
+        return to(f.lane) || (f.alt === p.alt ? null : f.alt > p.alt ? 'up' : 'down');
+      }
+      default: return null;
+    }
+  }
+
+  /**
+   * Shows the next move while it can still be made. Each reason is explained a
+   * few times a run, then she is trusted with it.
+   */
+  _cue() {
+    const p = this.player;
+    const v = Math.max(1, this.speed * (this.slow ?? 1));
+    let best = null;
+    const consider = (f, z, why) => {
+      const t = (p.z - z) / v;
+      if (t < 0.06 || t > TUNE.cueFrom || (best && best.t <= t)) return;
+      const key = this._asks(f);
+      if (key) best = { t, key, why, f };
+    };
+    for (const o of this.track.nearObstacles(p.z, 60)) consider(o, o.z, o.type);
+    for (const f of this.track.nearFeatures(p.z, 60)) if (!f.done) consider(f, f.z ?? f.startZ, f.kind);
+    for (const w of this.track.waves) {
+      const t = (w.z - p.z) / Math.max(1, this.speed * 0.22);
+      if (!w.done && !w.held && t > 0.05 && t < TUNE.cueFrom && (!best || t < best.t)) best = { t, key: 'jump', why: 'wave', f: w };
+    }
+    if (best && !best.f.cued) {
+      const seen = this.cued.get(best.why) || 0;
+      best.f.cued = seen < TUNE.cueTimes ? 'yes' : 'no';
+      this.cued.set(best.why, seen + 1);
+    }
+    const jump = best && (best.key === 'jump' || best.key === 'double' || best.key === 'slide');
+    // Already doing it: the order has been heard.
+    const done = jump && (best.key === 'slide' ? p.sliding > 0 : p.airborne && !(best.key === 'double' && p.canDouble));
+    if (!best || best.f.cued === 'no' || done) this.hud.cue(null);
+    else this.hud.cue(best.key, !jump || best.t < (best.f.kind === 'gap' ? TUNE.cueGoGap : TUNE.cueGo));
   }
 
   /** THE CORE: how far down she is, said out loud now and then. */
@@ -1055,7 +1154,7 @@ export class Game {
     this.player.bank = -shape * (this.zone.props.drift || 0);
     // The other zones name their verb when its object comes into view. A
     // corner has no object, so it is named the first time it actually pulls.
-    if (Math.abs(this.player.bank) > 0.35) this._teach('bank', 'HUG THE INSIDE');
+    if (Math.abs(shape) > TUNE.apexShape && this.zone.props.apex) this._teach('bank', 'HUG THE INSIDE');
     // Roll follows the bend, damped: a camera that snapped to it would read as
     // the horizon twitching rather than as a corner being taken.
     this.roll = THREE.MathUtils.lerp(this.roll || 0, -shape * 0.16, Math.min(1, 2.4 * dt));
@@ -1244,6 +1343,9 @@ export class Game {
       this._features(dt);
       this._waves(dt);
       if (this.chase.on) this._chased(dt);
+      if (this.zone.props.glide) this._glide(dt);
+      this._replay();
+      this._cue();
 
       // Landing is a state transition, not an event the player object emits.
       if (!this._wasAirborne && this.player.airborne) {
@@ -1272,6 +1374,7 @@ export class Game {
       } else if (this.charge <= 0) {
         this.charge = 0;
         this._bankChain();
+        this.hud.cue(null);
         this.state = 'over';
         const beat = records.submit(this.zone.id, this.run);
         this.hud.showOver(this.run, beat, this.zone);
@@ -1353,12 +1456,26 @@ export class Game {
       }
       if (kind === 'pop') return;
     }
+    const p = this.player;
+    if (!p.flying && !p.floors && (kind === 'jump' || kind === 'slide')) {
+      if (p.stunned > 0) { this._queued = { kind, until: this.time + p.stunned + 0.1 }; return; }
+      if (p.airborne && !p.grinding) {
+        const fall = (p.vy + Math.sqrt(Math.max(0, p.vy * p.vy - 2 * p.gravityNow * (p.y - p.floor)))) / -p.gravityNow;
+        if (kind === 'slide') this._queued = { kind, until: this.time + 0.6 };
+        else if (fall < TUNE.landEarly && !p.canDouble) { this._queued = { kind, until: this.time + fall + 0.08 }; return; }
+      }
+    }
+    this._act(kind);
+  }
+
+  _act(kind) {
     const wasAirborne = this.player.airborne;
     const wasSliding = this.player.sliding > 0;
     const wasGrinding = !!this.player.grinding;
     const wasLane = this.player.lane;
     const second = kind === 'jump' && this.player.canDouble && this.player.stunned <= 0;
     this.player.intent(kind);
+    if (this.player.lane !== wasLane) this.glide = 0;
     if (this.player.flying) return;
 
     if (kind === 'jump' && (!wasAirborne || wasGrinding)) {
