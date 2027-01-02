@@ -434,6 +434,8 @@ export function cellTower(b, x, y, z, R, n, colors, first, { seg = 16, taper = 0
 
 /** An open surface of drink over the whole chunk, sliced so it can follow hills. */
 export function lake(b, color, len, { y = LAKE_Y, half = 130, from = -half, slices = 1 } = {}) {
+  // In a shaft there is nothing under the road.
+  if (b.dry) return;
   const rows = Array.from({ length: slices + 1 }, (_, j) => {
     const z = -(j / slices) * len;
     return [[[from, y, z], [0, 1, 0], color], [[half, y, z], [0, 1, 0], color]];

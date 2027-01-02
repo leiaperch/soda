@@ -1,5 +1,6 @@
 import { formatTime } from '../game/records.js';
 import { POWERUPS } from '../game/powerups.js';
+import { cueOf, labelOf, localise, ruleOf, say, unlockHint } from './words.js';
 
 /**
  * HUD and screens. All markup lives in index.html (cards come from a
@@ -82,6 +83,8 @@ export function createHud() {
     el.zoneCardName = doc.getElementById('zoneCardName');
     el.zoneCardSub = doc.getElementById('zoneCardSub');
     el.zoneCardMech = doc.getElementById('zoneCardMech');
+    for (const id of ['cue', 'cueArrow', 'cueText', 'meter', 'meterFill', 'meterLabel']) el[id] = doc.getElementById(id);
+    localise(doc);
     return api;
   };
 
@@ -94,14 +97,14 @@ export function createHud() {
     el.zoneCardNum.textContent = String(index);
     el.zoneCardName.textContent = zone.name;
     el.zoneCardSub.textContent = zone.subtitle;
-    el.zoneCardMech.textContent = zone.mechanic;
+    el.zoneCardMech.textContent = ruleOf(zone);
     el.zoneCard.classList.remove('is-hidden');
     // restart the animation even if the last card is still on screen
     el.zoneCard.style.animation = 'none';
     void el.zoneCard.offsetWidth;
     el.zoneCard.style.animation = '';
     clearTimeout(el._cardTimer);
-    el._cardTimer = setTimeout(() => el.zoneCard.classList.add('is-hidden'), 4200);
+    el._cardTimer = setTimeout(() => el.zoneCard.classList.add('is-hidden'), 5200);
   };
 
   api.hideZoneIntro = () => {
@@ -183,7 +186,7 @@ export function createHud() {
       card.querySelector('.zone__num').textContent = String(i + 1);
       card.querySelector('.zone__name').textContent = zone.name;
       card.querySelector('.zone__sub').textContent = zone.subtitle;
-      mech.textContent = `${zone.mechanic}  ·  ${zone.length} M`;
+      mech.textContent = `${ruleOf(zone)}  ·  ${zone.length} M`;
 
       const bestEl = card.querySelector('.zone__best');
       if (!zone.built) {
@@ -192,7 +195,7 @@ export function createHud() {
       } else if (!records.isUnlocked(zone, zones)) {
         card.classList.add('zone--locked');
         const previous = built[built.indexOf(zone) - 1];
-        mech.textContent = `Clear ${previous.name} to unlock`;
+        mech.textContent = unlockHint(previous.name);
       } else {
         bestEl.textContent = best.cleared ? formatTime(best.bestClearTime) : 'NEW';
         card.addEventListener('click', () => onPickZone && onPickZone(zone));
@@ -323,12 +326,49 @@ export function createHud() {
     el.trickMult.textContent = `x${chain.multiplier}`;
   };
 
-  api.toast = (text, kind) => {
+  /**
+   * The move to make now. `go` is the moment to make it: before that the arrow
+   * only announces it, or she would jump a second too early.
+   * @param {string|null} key - one of `CUES`
+   */
+  let cueShown = '';
+  api.cue = (key, go) => {
+    const sig = key ? key + (go ? '!' : '') : '';
+    if (sig === cueShown) return;
+    cueShown = sig;
+    el.cue.classList.toggle('is-hidden', !key);
+    if (!key) return;
+    const { turn, text } = cueOf(key);
+    el.cueArrow.style.transform = `rotate(${turn}deg)`;
+    el.cueText.textContent = text;
+    el.cue.classList.toggle('cue--go', !!go);
+  };
+
+  /** A zone's own gauge, under the can. @param {string|null} label */
+  let meterShown = null;
+  api.meter = (label, ratio = 0, danger = false) => {
+    if (label !== meterShown) {
+      meterShown = label;
+      el.meter.classList.toggle('is-hidden', !label);
+      if (label) el.meterLabel.textContent = labelOf(label);
+    }
+    if (!label) return;
+    el.meterFill.style.transform = `scaleX(${Math.max(0, Math.min(1, ratio))})`;
+    el.meter.classList.toggle('meter--danger', danger);
+  };
+
+  api.toast = (text, kind, ms = 1100) => {
+    if (kind === 'relay' && !el.zoneCard.classList.contains('is-hidden')) return;
     const node = el.tplToast.content.firstElementChild.cloneNode(true);
     if (kind) node.classList.add(`toast--${kind}`);
-    node.querySelector('.toast__text').textContent = text;
+    node.querySelector('.toast__text').textContent = say(text);
+    const long = text.length > 14;
+    node.classList.toggle('toast--long', long);
+    node.style.animationDuration = `${ms}ms`;
     el.toasts.appendChild(node);
-    setTimeout(() => node.remove(), 1000);
+    // Three lines at once is a wall nobody reads.
+    while (el.toasts.children.length > (long ? 1 : 2)) el.toasts.firstElementChild.remove();
+    setTimeout(() => node.remove(), ms);
   };
 
   /** Full-screen hit flash. Restarting the animation needs a reflow poke. */

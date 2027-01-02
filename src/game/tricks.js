@@ -44,6 +44,8 @@ export const TRICKS = {
   // spin it pays: you only ever do it because something was in the way.
   dodge:    { label: 'AIR DODGE', value: 130 },
   draft:    { label: 'SLIPSTREAM', value: 160 },
+  apex:     { label: 'APEX', value: 140 },
+  double:   { label: 'DOUBLE JUMP', value: 90 },
   braced:   { label: 'BRACED', value: 130 },
 };
 

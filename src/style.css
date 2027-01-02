@@ -486,6 +486,9 @@ html, body {
   animation: toastPop 0.95s cubic-bezier(0.2, 1.6, 0.4, 1) forwards;
 }
 
+.toast--long { font-size: 18px; -webkit-text-stroke-width: 6px; }
+.toast__text { white-space: nowrap; }
+
 .toast__spark {
   font-size: 0.55em;
   color: var(--sky);
@@ -501,8 +504,37 @@ html, body {
   0% { opacity: 0; transform: translateY(16px) scale(0.6) rotate(-6deg); }
   22% { opacity: 1; transform: translateY(0) scale(1.18) rotate(2deg); }
   38% { transform: scale(0.98) rotate(0deg); }
+  82% { opacity: 1; transform: translateY(-4px) scale(1); }
   100% { opacity: 0; transform: translateY(-40px) scale(1); }
 }
+
+/* --------------------------------------------------------------------------
+   Cue: the arrow and the word for the next move. Under the toasts, over her.
+   -------------------------------------------------------------------------- */
+.cue {
+  position: fixed;
+  left: 50%;
+  top: 40%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 18px 7px 10px;
+  border-radius: 999px;
+  border: 3px solid #fff;
+  background: rgba(45, 17, 87, 0.72);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 24px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.cue__arrow { width: 38px; height: 38px; fill: currentColor; }
+.cue--go { background: #c6ff3d; color: #1b1430; animation: cueGo 0.24s ease-in-out infinite alternate; }
+@keyframes cueGo { to { transform: translateX(-50%) scale(1.14); } }
+
+.meter .can__fill { background: #1f8ad8; }
+.meter--danger .can__fill { background: #ff2e4a; }
 
 /* --------------------------------------------------------------------------
    Zone intro card. The rules have to be legible in the zone, not only on the
@@ -511,7 +543,7 @@ html, body {
 .zonecard {
   position: fixed;
   left: 50%;
-  top: 17%;
+  top: 15%;
   transform: translateX(-50%);
   display: flex;
   align-items: center;
@@ -525,7 +557,7 @@ html, body {
   box-shadow: 0 8px 0 rgba(61, 13, 82, 0.55), 0 0 34px rgba(255, 63, 164, 0.5),
               inset 0 -10px 20px rgba(90, 10, 70, 0.4);
   backdrop-filter: blur(9px) saturate(1.5);
-  animation: zoneCard 4.2s cubic-bezier(0.2, 1.5, 0.4, 1) forwards;
+  animation: zoneCard 5.2s cubic-bezier(0.2, 1.5, 0.4, 1) forwards;
 }
 
 @keyframes zoneCard {
@@ -554,7 +586,7 @@ html, body {
 .zonecard__body { flex: 1; min-width: 0; }
 .zonecard__name { display: block; font-family: var(--font-display); font-size: 20px; letter-spacing: 0.04em; color: #fff; text-shadow: 0 2px 0 var(--ink); }
 .zonecard__sub { display: block; margin-top: 1px; font-size: 9.5px; letter-spacing: 0.2em; color: var(--sky); text-shadow: 0 1px 0 var(--ink); }
-.zonecard__mech { display: block; margin-top: 5px; font-size: 13px; font-weight: 700; line-height: 1.3; color: #fff; text-shadow: 0 2px 0 var(--ink); }
+.zonecard__mech { display: block; margin-top: 5px; font-size: 17px; font-weight: 700; line-height: 1.3; color: #fff; text-shadow: 0 2px 0 var(--ink); }
 
 .zonecard__spark {
   flex: none;

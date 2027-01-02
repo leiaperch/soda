@@ -1,4 +1,4 @@
-import { RAIL_H, DECK_Y, ROAD_HALF, LANE_X, CHUNK_LEN, FLOOR_Y, FLIGHT_CENTRE } from './../layout.js';
+import { RAIL_H, DECK_Y, DIVE_Y, ROAD_HALF, LANE_X, CHUNK_LEN, FLOOR_Y, FLIGHT_CENTRE } from './../layout.js';
 import {
   shade, WHITE, FOAM, PROFILES, vessel, ribbon, pipeline, tube, hoop, plasma, ball, bottle, crownCap, leaf,
   circle,
@@ -391,4 +391,94 @@ export function finishLine(b, pal) {
   for (const s of [-1, 1]) ball(b, s * 2.4, top + 2.5, 0, 0.75, [gold, WHITE]);
   crownCap(b, 0, top + 2.0, 0, 1.5, gold);
   for (let i = 0; i < 7; i++) b.box('beam', 0, 0.4 + i, 0, half * 2 - 1.6, 0.95, 0.06, shade(gold, 0.8 - i * 0.06));
+}
+
+// ---------- the trench, the fence of light, the window -----------------------
+
+/** A water slide below the road: a clear half-pipe, its lip and its way out. */
+export function flume(b, pal, f) {
+  const [from, to] = [f.from, f.to], half = ROAD_HALF, F = pal.facades;
+  for (const [i, x] of LANE_X.entries()) {
+    ribbon(b, x, from, to, { cell: 3, y: DIVE_Y, half: 1.26, seam: pal.lane, paint: (k) => ((k + i) % 2 ? pal.edge : shade(pal.edge, 1).lerp(WHITE, 0.45)) });
+  }
+  // The walls lean out as they rise, so the sky stays open from the bottom.
+  const wall = [[0, 0], [0.35, 0.5], [0.75, 1.5], [1.05, 3], [1.25, 4.6], [1.35, -DIVE_Y + 0.1]];
+  const steps = Math.ceil((to - from) / 3);
+  for (const s of [-1, 1]) {
+    for (let k = 0; k < steps; k++) {
+      const z0 = -(from + ((to - from) * k) / steps), z1 = -(from + ((to - from) * (k + 1)) / steps);
+      const tone = k % 2 ? F[0] : F[1];
+      b.sheet('gloss', [z0, z1].map((z) => wall.map(([dx, dy]) => [[s * (half - 1.5 + dx), DIVE_Y + dy, z], [-s, 0.35, 0], tone])));
+    }
+    for (let z = from + 1; z < to; z += 7) {
+      b.hose('chrome', wall.map(([dx, dy]) => [s * (half - 1.54 + dx), DIVE_Y + dy, -z]), 0.12, 6, WHITE);
+    }
+    b.hose('gloss', [[s * (half - 0.15), 0.06, -from], [s * (half - 0.15), 0.06, -(from + to) / 2], [s * (half - 0.15), 0.06, -to]], 0.26, 9, pal.accent);
+    for (let i = 0; i < 6; i++) {
+      const z = from + 4 + i * ((to - from - 6) / 6);
+      b.puff('gloss', s * (half - 1.5), DIVE_Y + 0.15, -z, 1.1, 0.5, 2.2, FOAM, { square: 1, nu: 9, nv: 5 });
+    }
+  }
+  // The end wall, and the edge she runs off.
+  b.sheet('gloss', [DIVE_Y, 0].map((y) => [-half + 0.2, half - 0.2].map((x) => [[x, y, -to], [0, 0, 1], F[2]])));
+  for (const [z, tone] of [[from, pal.accentGlow], [to, pal.accent]]) {
+    b.hose('gloss', [[-half + 0.2, -0.04, -z], [0, -0.04, -z], [half - 0.2, -0.04, -z]], 0.24, 9, tone);
+  }
+  for (let i = 0; i < 3; i++) chevron(b, 0, 0.05, -(from - 1.6 - i * 2), 3 - i * 0.3, shade(pal.accentGlow, 1 - i * 0.2));
+  b.at(0, DIVE_Y, 0, 0);
+  for (const x of LANE_X) launchRamp(b, pal, x, -f.out);
+  b.pop();
+}
+
+/** The two posts of a fence of light, and its line on the floor. */
+export function laserPosts(b, pal, f) {
+  for (const s of [-1, 1]) {
+    const x = s * (ROAD_HALF - 1.05);
+    b.lathe('chrome', x, -0.1, -f.z, [[0.5, 0], [0.46, 0.2], [0.2, 0.34], [0.2, 4.0], [0.34, 4.1], [0.34, 4.4], [0, 4.5]], 14, WHITE);
+    for (const y of [0.3, 0.68, 1.5, 2.1, 2.7, 3.3]) b.puff('gloss', x - s * 0.22, y, -f.z, 0.34, 0.3, 0.44, pal.facades[1], { square: 0.6, nu: 10, nv: 6 });
+  }
+  b.box('gloss', 0, 0.012, -f.z, ROAD_HALF * 2 - 2.4, 0.03, 0.5, SIGN);
+}
+
+/** The light itself, built at the origin. Low: jump it. High: slide under it. */
+export function laserBeams(b, pal, high) {
+  const half = ROAD_HALF - 1.1, tint = high ? pal.accentGlow : pal.edge;
+  for (const y of high ? [1.5, 2.1, 2.7, 3.3] : [0.3, 0.68]) {
+    b.hose('emissive', [[-half, y, 0], [0, y, 0], [half, y, 0]], 0.1, 7, tint);
+    b.hose('beam', [[-half, y, 0], [0, y, 0], [half, y, 0]], 0.24, 7, tint);
+  }
+  // Said again on the floor, for whoever looks at the road.
+  for (const x of LANE_X) {
+    if (high) b.box('emissive', x, 0.03, 2.2, 1.5, 0.03, 0.3, tint);
+    else chevron(b, x, 0.05, 2.4, 0.8, tint);
+  }
+}
+
+/** A window of an old desktop, standing in one lane. Built at the origin. */
+export function popupWindow(b, pal) {
+  const F = pal.facades, w = 2.3, h = 3.3;
+  b.box('gloss', 0, 0.12, 0, w, h, 0.3, F[4]);
+  b.box('gloss', 0, 0.24, 0.13, w - 0.24, h - 0.84, 0.08, WHITE);
+  b.box('emissive', 0, h - 0.5, 0.13, w - 0.14, 0.52, 0.08, F[0]);
+  for (const [i, c] of [F[5], F[3], F[2]].entries()) b.box('gloss', 0.88 - i * 0.36, h - 0.4, 0.2, 0.28, 0.3, 0.08, c);
+  // A face, so it is a pop-up and not a door.
+  for (const s of [-1, 1]) b.box('gloss', s * 0.42, 1.75, 0.2, 0.26, 0.44, 0.06, SIGN);
+  b.hose('gloss', Array.from({ length: 11 }, (_, i) => {
+    const a = Math.PI + (i / 10) * Math.PI;
+    return [Math.cos(a) * 0.62, 1.34 + Math.sin(a) * 0.4, 0.24];
+  }), 0.08, 7, SIGN);
+  b.box('gloss', 0, 0.36, 0.2, 1.1, 0.36, 0.1, F[2]);
+  b.box('emissive', 0, 0.03, 0, w, 0.03, 0.9, F[2]);
+}
+
+/** What she falls through on a road that only goes down: two coils and a ring, joined from chunk to chunk. */
+export function shaft(b, pal, rank) {
+  const R = 15, F = pal.facades, n = 24;
+  for (const turn of [0, Math.PI]) {
+    b.hose('gloss', Array.from({ length: n + 1 }, (_, i) => {
+      const a = turn + (i / n) * Math.PI * 2;
+      return [Math.cos(a) * R, 3 + Math.sin(a) * R, -(i / n) * CHUNK_LEN];
+    }), 0.5, 7, turn ? F[0] : F[3]);
+  }
+  hoop(b, 0, 3, -24, R * 1.15, 0.6, F[rank % 4], { up: true, joints: 8, seg: 7, n: 32, core: 'emissive' });
 }

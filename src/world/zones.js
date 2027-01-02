@@ -563,7 +563,7 @@ export const ZONES = [
     id: 'heartline',
     name: 'THE HEARTLINE',
     subtitle: 'GLITCH HEART, ALL PINK',
-    mechanic: 'The bends throw you into the next lane. The cells are on the inside.',
+    mechanic: 'Hug the inside of every bend: the cells are there, and it throws you out faster.',
     built: true,
     length: 2800,
     track: 'audio/glitch-heart-2000.mp3',
@@ -620,8 +620,11 @@ export const ZONES = [
       // The mechanic. `curve` is roughly double the strongest zone before it,
       // `curveRate` shortens the wavelength from ~1000 m to ~460 m so a run is
       // a sequence of corners rather than one long lean, and `drift` is the
-      // part that is not a lie told to the eye — see `_curve()` in game.js.
-      curve: 0.0024, curveRate: 2.2, drift: 1.3,
+      // part that leans her out of the corner — see `_curve()` in game.js. It
+      // is for the eye: at 1.3 it put her inside the neighbouring lane's
+      // obstacles, and she crashed on things she had already avoided. What the
+      // corner asks for now is paid, not taxed: `apex` rewards the inside lane.
+      curve: 0.002, curveRate: 2.2, drift: 0.3, apex: true,
       feature: null,
     },
   },
@@ -780,6 +783,351 @@ export const ZONES = [
   },
 
   {
+    id: 'mall',
+    name: 'THE MALL',
+    subtitle: 'BUBBLE TEA, LEVEL TWO',
+    mechanic: 'Mint belt: faster. Red belt: change lane.',
+    built: true,
+    length: 2400,
+    track: 'audio/bubble-mall.mp3',
+    physics: { startSpeed: 20, maxSpeed: 36, speedRamp: 0.2 },
+    sky: [
+      [0.00, '#0a6a8a'], [0.22, '#1fb8b8'], [0.40, '#a8f0d0'],
+      [0.50, '#fffbe0'], [0.60, '#ffd9a0'], [1.00, '#c87a4a'],
+    ],
+    fog: { color: '#ffe6bc', near: 70, far: 330 },
+    bloom: { strength: 0.32, radius: 0.5, threshold: 1.35 },
+    sun: { color: '#fff4fa', intensity: 1.2 },
+    hemi: { sky: '#fffaf0', ground: '#d8a070', intensity: 0.6 },
+    studio: ['#ffffff', '#ffe8c8', '#b86a3a'],
+    backdrop: { sun: '#fffafd', halo: '#a8f0d0', arc: '#fff4d8', planet: '#ff5a6a' },
+    colors: {
+      road: '#e8965a',
+      kerb: '#fff2e0',
+      deck: '#ffd0a8',
+      edge: '#14c8b0',
+      lane: '#d8a078',
+      accent: '#ff4f7a',
+      accentGlow: '#ff3f8a',
+    },
+    facades: ['#ff4f7a', '#c87a3a', '#14c8b0', '#b06aff', '#fff2e4', '#ffd21e'],
+    props: {
+      decor: 'mall', soda: true,
+      powers: ['magnet', 'double', 'cream'],
+      obstacleKit: {
+        barrier: ['lipgloss', 'basket', 'cassette'],
+        gate: ['bagrack', 'opensign', 'marquee'],
+        block: ['bubbletea', 'player', 'flipphone'],
+      },
+      archTint: ['#14c8b0', '#ff4f7a', '#ffd21e'],
+      feature: 'belt',
+    },
+  },
+
+  {
+    id: 'rink',
+    name: 'THE RINK',
+    subtitle: 'BLACK ICE, BLUE SLUSH',
+    mechanic: 'Hold your lane to build up speed. Changing lane breaks it.',
+    built: true,
+    length: 2400,
+    track: 'audio/ice-crush.mp3',
+    physics: { startSpeed: 19, maxSpeed: 32, speedRamp: 0.17 },
+    sky: [
+      [0.00, '#04123a'], [0.22, '#0a3a7a'], [0.40, '#14c8b8'],
+      [0.50, '#e8fffa'], [0.60, '#9ad8ff'], [1.00, '#1a4a9a'],
+    ],
+    fog: { color: '#a8e8f8', near: 70, far: 330 },
+    bloom: { strength: 0.32, radius: 0.5, threshold: 1.35 },
+    sun: { color: '#fff4fa', intensity: 1.15 },
+    hemi: { sky: '#f0fdff', ground: '#5a9ad8', intensity: 0.6 },
+    studio: ['#ffffff', '#c0f0ff', '#2a6ac0'],
+    backdrop: { sun: '#fffafd', halo: '#14e0b8', arc: '#d8fff4', planet: '#ff5ac8' },
+    colors: {
+      road: '#1a8ae8',
+      kerb: '#f0fbff',
+      deck: '#b8e4ff',
+      edge: '#ff3fa8',
+      lane: '#ff5ac8',
+      accent: '#4affc8',
+      accentGlow: '#ff2f9e',
+    },
+    facades: ['#ff3fa8', '#1fa8ff', '#8a5cff', '#14d8b0', '#eefaff', '#fff04a'],
+    props: {
+      decor: 'rink', soda: true,
+      // Holding a lane builds speed, changing it starts over. See `_glide()`.
+      glide: true,
+      powers: ['syrup', 'fizz', 'magnet'],
+      obstacleKit: {
+        barrier: ['icecubes', 'discs', 'suitcase'],
+        gate: ['icicles', 'shades', 'array'],
+        block: ['snowglobe', 'player', 'sodacan'],
+      },
+      archTint: ['#ff3fa8', '#4affc8'],
+      feature: null,
+    },
+  },
+
+  {
+    id: 'flume',
+    name: 'THE FLUME',
+    subtitle: 'WATER PARK, NO LIFEGUARD',
+    mechanic: 'The road drops. At the bottom, dodge what blocks it.',
+    built: true,
+    length: 2500,
+    track: 'audio/splash-zone.mp3',
+    physics: { startSpeed: 20, maxSpeed: 32, speedRamp: 0.18 },
+    sky: [
+      [0.00, '#0050c8'], [0.22, '#0a9cf0'], [0.40, '#4ae0f0'],
+      [0.50, '#f8fff0'], [0.60, '#fff09a'], [1.00, '#0a90b0'],
+    ],
+    fog: { color: '#a0f0f4', near: 70, far: 330 },
+    bloom: { strength: 0.32, radius: 0.5, threshold: 1.35 },
+    sun: { color: '#fff4fa', intensity: 1.25 },
+    hemi: { sky: '#ffffff', ground: '#4ac0d0', intensity: 0.6 },
+    studio: ['#ffffff', '#b8f8f8', '#0a90b8'],
+    backdrop: { sun: '#fffafd', halo: '#fff09a', arc: '#f0ffff', planet: '#ff5a2a' },
+    colors: {
+      road: '#00c8d8',
+      kerb: '#fffbe8',
+      deck: '#ffe27a',
+      edge: '#1fe0e8',
+      lane: '#f0b050',
+      accent: '#ff5a2a',
+      accentGlow: '#ff3a6a',
+    },
+    facades: ['#ff4a2a', '#00b4e8', '#ff3f9e', '#8ae01e', '#f4fcff', '#ffd81e'],
+    props: {
+      decor: 'flume', soda: true,
+      powers: ['double', 'static', 'cream'],
+      obstacleKit: {
+        barrier: ['duck', 'dolphin', 'discs'],
+        gate: ['surfboard', 'shades', 'marquee'],
+        block: ['swimrings', 'highball', 'player'],
+      },
+      archTint: ['#ff5a2a', '#1fe0e8'],
+      feature: 'dive',
+    },
+  },
+
+  {
+    id: 'club',
+    name: 'THE CLUB',
+    subtitle: 'ULTRAVIOLET, NO CLOCKS',
+    mechanic: 'Low laser: jump. High laser: slide.',
+    built: true,
+    length: 2400,
+    track: 'audio/laser-kiss.mp3',
+    physics: { startSpeed: 20, maxSpeed: 31, speedRamp: 0.16 },
+    sky: [
+      [0.00, '#05020f'], [0.22, '#12064a'], [0.40, '#2a0ac8'],
+      [0.50, '#4af0ff'], [0.60, '#3a10a0'], [1.00, '#08031e'],
+    ],
+    fog: { color: '#2410a0', near: 70, far: 330 },
+    bloom: { strength: 0.32, radius: 0.5, threshold: 1.35 },
+    sun: { color: '#fff4fa', intensity: 0.85 },
+    hemi: { sky: '#d0d8ff', ground: '#3010a0', intensity: 0.6 },
+    studio: ['#eef0ff', '#5a6aff', '#12064a'],
+    backdrop: { sun: '#fffafd', halo: '#2a0ac8', arc: '#4af0ff', planet: '#e8ff1e' },
+    colors: {
+      road: '#1a06a0',
+      kerb: '#5a4ae8',
+      deck: '#2a1a8a',
+      edge: '#e8ff1e',
+      lane: '#08041e',
+      accent: '#ff1f9e',
+      accentGlow: '#ff1f9e',
+    },
+    facades: ['#ff1f9e', '#2a5aff', '#14f0e0', '#a82aff', '#dfe4ff', '#e8ff1e'],
+    props: {
+      decor: 'club', soda: true,
+      powers: ['static', 'fizz', 'double'],
+      obstacleKit: {
+        barrier: ['glowsticks', 'boombox', 'cassette'],
+        gate: ['opensign', 'marquee', 'shades'],
+        block: ['discoball', 'subwoofer', 'cabinet'],
+      },
+      archTint: ['#ff1f9e', '#e8ff1e', '#14f0e0'],
+      drain: 0.85,
+      feature: 'laser',
+    },
+  },
+
+  {
+    id: 'gumball',
+    name: 'THE GUMBALL',
+    subtitle: 'CHEW, BLOW, POP',
+    mechanic: 'Wide holes: jump, then jump again in the air.',
+    built: true,
+    length: 2500,
+    track: 'audio/double-bubble.mp3',
+    physics: { gravityScale: 0.75, jumpScale: 1.08, startSpeed: 22, maxSpeed: 26, speedRamp: 0.1, doubleJump: true },
+    sky: [
+      [0.00, '#7a4af0'], [0.22, '#c07aff'], [0.40, '#ffa0e0'],
+      [0.50, '#fff8fc'], [0.60, '#a8e8ff'], [1.00, '#ff8ac8'],
+    ],
+    fog: { color: '#ffc8ec', near: 70, far: 330 },
+    bloom: { strength: 0.32, radius: 0.5, threshold: 1.35 },
+    sun: { color: '#fff4fa', intensity: 1.25 },
+    hemi: { sky: '#fff6fc', ground: '#d890d8', intensity: 0.6 },
+    studio: ['#ffffff', '#ffd8f0', '#c060b8'],
+    backdrop: { sun: '#fffafd', halo: '#ffa0e0', arc: '#fff0fa', planet: '#3fc8ff' },
+    colors: {
+      road: '#ff7ac0',
+      kerb: '#fff4fa',
+      deck: '#ffb8de',
+      edge: '#5ad0ff',
+      lane: '#e890c8',
+      accent: '#ffe01e',
+      accentGlow: '#ff2f8e',
+    },
+    facades: ['#ff2f5e', '#3fb0ff', '#ffb01e', '#3fd88a', '#fff4fa', '#ffe83a'],
+    props: {
+      decor: 'gumball', soda: true,
+      // One jump carries her 25 m at the top speed, the holes are 27 m, and two
+      // jumps carry her 36 m at the slowest. `_slowest()` keeps it that way.
+      powers: ['magnet', 'cream', 'syrup'],
+      obstacleKit: {
+        barrier: ['candy', 'discs', 'joypad'],
+        gate: ['clamshell', 'shades', 'cablecar'],
+        block: ['gumballs', 'airballoon', 'player'],
+      },
+      archTint: ['#ff2f5e', '#3fb0ff', '#ffe83a'],
+      feature: 'chasm',
+    },
+  },
+
+  {
+    id: 'desktop',
+    name: 'THE DESKTOP',
+    subtitle: 'YOU HAVE 99 NEW MESSAGES',
+    mechanic: 'A window lands in your lane: change lane.',
+    built: true,
+    length: 2600,
+    track: 'audio/popup-princess.mp3',
+    physics: { startSpeed: 20, maxSpeed: 36, speedRamp: 0.2 },
+    sky: [
+      [0.00, '#0a3ad0'], [0.22, '#2a7af8'], [0.40, '#8ac8ff'],
+      [0.50, '#ffffff'], [0.60, '#c8f0ff'], [1.00, '#2a9a5a'],
+    ],
+    fog: { color: '#b4dcff', near: 70, far: 330 },
+    bloom: { strength: 0.32, radius: 0.5, threshold: 1.35 },
+    sun: { color: '#fff4fa', intensity: 1.2 },
+    hemi: { sky: '#ffffff', ground: '#5ab0a0', intensity: 0.6 },
+    studio: ['#ffffff', '#c8e0ff', '#1a7a8a'],
+    backdrop: { sun: '#fffafd', halo: '#c8e8ff', arc: '#ffffff', planet: '#ff8a1e' },
+    colors: {
+      road: '#0a8a90',
+      kerb: '#eef0f4',
+      deck: '#c4cad8',
+      edge: '#1f5aff',
+      lane: '#8a94a8',
+      accent: '#ff8a1e',
+      accentGlow: '#ff3f8a',
+    },
+    facades: ['#1f4aff', '#00a0a0', '#ff3f9e', '#ffc81e', '#d8dce8', '#ff3a3a'],
+    props: {
+      decor: 'desktop', soda: true,
+      powers: ['double', 'static', 'syrup'],
+      obstacleKit: {
+        barrier: ['mouse', 'floppies', 'joypad'],
+        gate: ['keyboard', 'array', 'clamshell'],
+        block: ['hourglass', 'monitors', 'flipphone'],
+      },
+      archTint: ['#1f5aff', '#ff8a1e'],
+      feature: 'popup',
+    },
+  },
+
+  {
+    id: 'pocket',
+    name: 'THE POCKET',
+    subtitle: 'FEED IT OR LOSE IT',
+    mechanic: 'No RELAY here. Grab the cells to stay alive.',
+    built: true,
+    length: 2400,
+    track: 'audio/feed-me.mp3',
+    physics: { startSpeed: 19, maxSpeed: 32, speedRamp: 0.17 },
+    sky: [
+      [0.00, '#ff9a0a'], [0.22, '#ffc81e'], [0.40, '#ffe86a'],
+      [0.50, '#fffff0'], [0.60, '#e8c8ff'], [1.00, '#8a4ad8'],
+    ],
+    fog: { color: '#fff0a0', near: 70, far: 330 },
+    bloom: { strength: 0.32, radius: 0.5, threshold: 1.35 },
+    sun: { color: '#fff4fa', intensity: 1.2 },
+    hemi: { sky: '#fffff4', ground: '#c8a0d0', intensity: 0.6 },
+    studio: ['#ffffff', '#fff4b8', '#a060c8'],
+    backdrop: { sun: '#fffafd', halo: '#fff6b0', arc: '#ffffff', planet: '#8a3cff' },
+    colors: {
+      road: '#ffc21e',
+      kerb: '#f4f8d8',
+      deck: '#d0e8a0',
+      edge: '#ff4f9e',
+      lane: '#a8c070',
+      accent: '#8a3cff',
+      accentGlow: '#ff2f8e',
+    },
+    facades: ['#ff2f7e', '#8a3cff', '#14b8e8', '#ff7a1e', '#fffbe8', '#3fd84a'],
+    props: {
+      decor: 'pocket', soda: true,
+      powers: ['magnet', 'double', 'syrup'],
+      obstacleKit: {
+        barrier: ['bone', 'critters', 'joypad'],
+        gate: ['lowheart', 'clamshell', 'shades'],
+        block: ['virtualpet', 'flipphone', 'player'],
+      },
+      archTint: ['#ff2f7e', '#8a3cff', '#14b8e8'],
+      relayEvery: Infinity,
+      cellRate: 1.5,
+      feature: null,
+    },
+  },
+
+  {
+    id: 'bluescreen',
+    name: 'THE BLUE SCREEN',
+    subtitle: 'A FATAL ERROR HAS OCCURRED',
+    mechanic: 'The crash follows you. Jump and tap in the air to push it back.',
+    built: true,
+    length: 2800,
+    track: 'audio/blue-screen.mp3',
+    physics: { startSpeed: 22, maxSpeed: 40, speedRamp: 0.24 },
+    sky: [
+      [0.00, '#000a5a'], [0.22, '#0014c8'], [0.40, '#1a4aff'],
+      [0.50, '#c8e0ff'], [0.60, '#2a3aff'], [1.00, '#00083a'],
+    ],
+    fog: { color: '#1a3af0', near: 70, far: 330 },
+    bloom: { strength: 0.32, radius: 0.5, threshold: 1.35 },
+    sun: { color: '#fff4fa', intensity: 1.0 },
+    hemi: { sky: '#e0e8ff', ground: '#1a2ac0', intensity: 0.6 },
+    studio: ['#f0f4ff', '#6a8aff', '#0010a0'],
+    backdrop: { sun: '#fffafd', halo: '#1a4aff', arc: '#c8e0ff', planet: '#ff2a4a' },
+    colors: {
+      road: '#0018e0',
+      kerb: '#8aa4ff',
+      deck: '#2a4af8',
+      edge: '#ffffff',
+      lane: '#06061e',
+      accent: '#ff2a4a',
+      accentGlow: '#ff2a4a',
+    },
+    facades: ['#ff2a4a', '#1a3aff', '#14f0ff', '#ff3fd8', '#e8eeff', '#ffe81e'],
+    props: {
+      decor: 'bluescreen', soda: true,
+      powers: ['fizz', 'static', 'magnet'],
+      obstacleKit: {
+        barrier: ['battery', 'floppies', 'cassette'],
+        gate: ['errorbox', 'keyboard', 'array'],
+        block: ['deadtower', 'monitors', 'phonebooth'],
+      },
+      archTint: ['#ffffff', '#ff2a4a', '#14f0ff'],
+      curve: 0.0007,
+      chase: true,
+      feature: null,
+    },
+  },
+
+  {
     id: 'core',
     name: 'THE CORE',
     subtitle: 'TERMINAL DESCENT',
@@ -791,7 +1139,7 @@ export const ZONES = [
     // that gains you speed for free as it falls — three multipliers stacked on
     // the one level that also throws every other zone's mechanic at you. The
     // finale should be the hardest, not a different kind of game.
-    physics: { startSpeed: 22, maxSpeed: 44, speedRamp: 0.24 },
+    physics: { startSpeed: 22, maxSpeed: 42, speedRamp: 0.24 },
     // The Core and The Market were both a dark city lit by warm neon, amber on
     // one side and orange on the other, and at speed they read as the same
     // place. The Market keeps the warmth; the Core goes cold. Same darkness,
@@ -802,10 +1150,12 @@ export const ZONES = [
     // them grey — a rainbow lit by one blue lamp is a blue picture. Neutral
     // and bright, so each chunk's own colour is what you see.
     sky: [
-      [0.00, '#0a0a4a'], [0.22, '#3a3ad0'], [0.40, '#8ab0ff'],
-      [0.50, '#f4f8ff'], [0.60, '#ffb0dc'], [1.00, '#4a3ac0'],
+      // Day above, and under a hard horizon the drink gets darker as it gets
+      // deeper. That line is what the slope is read against.
+      [0.00, '#1a4ae8'], [0.30, '#7ac0ff'], [0.485, '#fff6fb'],
+      [0.49, '#ff6ac8'], [0.60, '#8a2ae0'], [1.00, '#14064a'],
     ],
-    fog: { color: '#d4e0ff', near: 70, far: 330 },
+    fog: { color: '#a83ae0', near: 80, far: 330 },
     bloom: { strength: 0.32, radius: 0.5, threshold: 1.35 },
     sun: { color: '#fff4fa', intensity: 1.2 },
     hemi: { sky: '#f4f6ff', ground: '#8080d8', intensity: 0.6 },
@@ -825,30 +1175,24 @@ export const ZONES = [
       soda: true,
       powers: ['magnet', 'double', 'fizz'],
       archTint: ['#ff5a1a', '#ff2e5a', '#ffd98a'],
-      // THE PERPETUAL DESCENT IS OFF, AND UNSOLVED.
+      // THE DESCENT.
       //
-      // `drop` fed a constant gradient into the bend shader and its CPU
-      // mirror. Three attempts, all of them wrong in a different way:
-      //   - 0.055 was three degrees, a car park ramp: correct arithmetic, no
-      //     visible slope at all;
-      //   - measured from world z instead of from the player, it sheared the
-      //     whole scene about the origin, so everything behind the camera
-      //     reared up as two grey walls that filled half the screen;
-      //   - measured from the player and steepened to seventeen degrees, my
-      //     own captures showed a clean pink sky and a falling road, and the
-      //     player still reported grey, no descent, a camera too close and
-      //     unplayable obstacle spacing.
-      //
-      // That last point is the important one: my verification says one thing
-      // and the screen says another, and until that gap is understood there is
-      // no basis for a fourth attempt. Flat plays; broken does not. The
-      // machinery is intact — `uDrop` in materials.js and its mirror in
-      // hillAt/slopeAt — so re-enabling it is one value, once the reason my
-      // captures disagreed with the game has actually been found.
-      drop: 0.22, curve: 0.00085, slopePull: 44, overspeed: 10,
-      // Each chunk is a slice of another zone. The Core keeps its own physics
-      // — its speed envelope is its identity — and borrows everything else.
-      medley: true,
+      // A constant gradient moves the road, the courier and the camera by the
+      // same amount, so on its own it is invisible. Five things make it fall:
+      //   - `drop` with `hill` on top: the slope swings between gentle and
+      //     steep and never climbs, so there are edges to go over;
+      //   - the camera and the sky stay level, so the end of the road sits well
+      //     under the horizon;
+      //   - `shaft` takes the lakes away and coils two pipes round the road;
+      //   - the core hangs at the bottom and grows (`descent.js`);
+      //   - two chunks in twelve are flumes, where the floor really goes.
+      // `slopePull` only acts on the difference with `drop`. Pulling on the
+      // whole slope pinned her at the speed ceiling from the first second.
+      drop: 0.46, hill: 2.8, curve: 0.0012, curveRate: 1.5, slopePull: 30, overspeed: 5,
+      shaft: true,
+      // Each chunk is a slice of the zone named here. The Core keeps its own
+      // physics — its speed envelope is its identity — and borrows the rest.
+      medley: ['ring', 'market', 'mall', 'flume', 'greenhouse', 'foundry', 'docks', 'club', 'flume', 'heights', 'desktop', 'arcade'],
       padReach: 14.3,
       feature: null,
     },
@@ -859,4 +1203,10 @@ export const DEFAULT_ZONE = ZONES[0];
 
 export function getZone(id) {
   return ZONES.find((z) => z.id === id) || DEFAULT_ZONE;
+}
+
+/** Whether a zone's road can hold this feature, its own or one borrowed by a medley. */
+export function usesFeature(zone, kind) {
+  const own = (z) => z.props.feature === kind;
+  return own(zone) || (zone.props.medley || []).some((id) => own(getZone(id)));
 }

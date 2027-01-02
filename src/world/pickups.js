@@ -185,7 +185,7 @@ export class RelayPool {
       const item = items[i];
       if (!item) { g.visible = false; continue; }
       g.visible = true;
-      g.position.set(0, 0, item.z);
+      g.position.set(0, item.y || 0, item.z);
       // A slow breathing scale on the whole gate reads at distance far better
       // than any flashing texture would.
       const pulse = 1 + Math.sin(time * 2.4 + i) * 0.012;

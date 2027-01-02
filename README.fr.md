@@ -31,7 +31,7 @@ Il n'y a rien à acheter et rien à améliorer entre deux courses. On va plus lo
 - Les figures risquées secouent aussi la canette qu'on porte dans le dos. Pleine, elle s'ouvre et donne un coup de vitesse qui brise les obstacles.
 - Il y a six boissons à ramasser, jamais plus de trois dans la même zone, pour que chacune se reconnaisse à sa couleur.
 
-Quinze zones se suivent, et chacune change une règle. Finir une zone ouvre la suivante.
+Vingt-trois zones se suivent, et chacune change une règle. Finir une zone ouvre la suivante.
 
 | Zone | Règle |
 |---|---|
@@ -46,10 +46,18 @@ Quinze zones se suivent, et chacune change une règle. Finir une zone ouvre la s
 | The Vault | On vole. Il faut suivre les anneaux. |
 | The Bottling Plant | Des marteaux capsuleurs frappent en rythme. |
 | The Storm | Les débris sont en l'air, et la coursière aussi. |
-| The Heartline | Les virages poussent dans la voie voisine. |
+| The Heartline | Il faut serrer l'intérieur des virages : les cellules y sont, et on en ressort plus vite. |
 | The Split | Deux routes : une rapide et riche, une calme et pauvre. |
 | The Stack | Trois routes superposées, dont une se remplit de soda. |
-| The Core | On descend. Tout arrive à la fois, et plus vite. |
+| The Mall | Des tapis roulants : le vert porte, le rouge freine. |
+| The Rink | On est sur la glace. Les changements de voie partent en retard, il faut tourner tôt. |
+| The Flume | La route plonge dans un toboggan. On choisit sa voie pendant la chute. |
+| The Club | Des barrières laser passent de bas en haut. On saute ou on glisse. |
+| The Gumball | Les trous sont trop larges pour un seul saut. Il faut ressauter en l'air. |
+| The Desktop | Des pop-ups sautent d'une voie à l'autre, puis se figent quand on approche. |
+| The Pocket | Aucun point de recharge. Seules les cellules maintiennent en vie. |
+| The Blue Screen | Un plantage nous poursuit. Les figures le repoussent, les erreurs le rapprochent. |
+| The Core | Une vraie plongée vers le noyau. Tout arrive à la fois, et plus vite. |
 
 ## Fonctionnement
 

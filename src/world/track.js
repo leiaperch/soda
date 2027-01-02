@@ -4,12 +4,12 @@ import { resolvePalette } from './props.js';
 import { swell as buildSwell } from './soda/mechanics.js';
 import { capperHead } from './plant.js';
 import { CHUNK_LEN, LANE_X, buildChunk, pickPattern } from './chunks.js';
-import { bendShape } from './layout.js';
-import { RaftPool, FloodPool, FLOOD_LEN } from './movers.js';
+import { DIVE_Y, bendShape } from './layout.js';
+import { RaftPool, FloodPool, FLOOD_LEN, LaserPool, PopupPool } from './movers.js';
 import { CellPool, RelayPool, FinishGate, PowerPool } from './pickups.js';
 import { disposeGroup } from '../core/builder.js';
 import { POWERUPS, POWER_KEYS } from '../game/powerups.js';
-import { ZONES as ZONE_LIST } from './zones.js';
+import { getZone, usesFeature } from './zones.js';
 
 const VARIANTS = 10;      // pre-built chunk meshes, recycled forever
 const ACTIVE = 8;         // slots alive at once (~380 units of visible road)
@@ -46,8 +46,8 @@ function relayEvery(zone) {
  */
 /** A donor's road in the host's colours, laid out for the host's gravity. */
 function medleyZone(host, donor, i) {
-  const props = { ...donor.props, padReach: host.props.padReach };
-  return { ...donor, props, ...flavourStep(i, VARIANTS) };
+  const props = { ...donor.props, padReach: host.props.padReach, shaft: host.props.shaft };
+  return { ...donor, props, ...flavourStep(i, host.props.medley.length) };
 }
 
 /**
@@ -115,7 +115,7 @@ class CapperPool {
 
   setZone(zone) {
     this.dispose();
-    if (zone.props.feature !== 'press') return;
+    if (!usesFeature(zone, 'press')) return;
     const b = new Builder({ outward: true });
     capperHead(b, resolvePalette(zone));
     this.proto = b.toGroup(this.materials);
@@ -157,7 +157,7 @@ class CapperPool {
  * with its own gantries, decks, trenches and capping frames. Tries the ideal
  * spot first, then walks outward until it finds air.
  */
-const ON_THE_ROAD = new Set(['press', 'spring', 'ring', 'swell', 'dive']);
+const ON_THE_ROAD = new Set(['laser', 'popup', 'press', 'spring', 'ring', 'swell', 'dive']);
 
 function clearZ(wanted, zStart, features, radius = 9) {
   // Only what actually stands on the road counts. A deck is six metres up and
@@ -249,6 +249,8 @@ export class Track {
     this.powerPool = new PowerPool(scene, materials);
     this.raftPool = new RaftPool(scene, materials);
     this.floodPool = new FloodPool(scene, materials);
+    this.laserPool = new LaserPool(scene, materials);
+    this.popupPool = new PopupPool(scene, materials);
     this.swellPool = new SwellPool(scene, materials);
     this.capperPool = new CapperPool(scene, materials);
     this.waves = [];
@@ -275,14 +277,11 @@ export class Track {
     // through every zone in the game for no rendering cost at all — and each
     // chunk brings its own verb with it, which is the whole point of a finale.
     //
-    // Flight donors are excluded on purpose: their obstacles are placed at
-    // altitudes only a flying player can reach, and the medley host is not
-    // flying, so they would be scenery you cannot interact with.
-    const donors = zone.props.medley
-      ? ZONE_LIST.filter((z) => z.built && z.id !== zone.id && !z.props.flight)
-      : null;
+    // The donors are named by the host. A zone that flies, or that needs its
+    // own gravity, cannot lend its road to one that does not.
+    const donors = zone.props.medley ? zone.props.medley.map(getZone) : null;
     const forking = !!zone.props.fork;
-    const count = forking ? FORK_VARIANTS : VARIANTS;
+    const count = forking ? FORK_VARIANTS : donors ? donors.length : VARIANTS;
     for (let i = 0; i < count; i++) {
       // A medley chunk borrows the donor's ROAD and MECHANIC, but not its
       // colours. Played raw, the finale was eleven zones' palettes shown in a
@@ -322,11 +321,20 @@ export class Track {
       this.scene.add(chunk.group);
       this.variants.push(chunk);
     }
+    // The first stretch in front of her: nothing on it but cells, so the rule
+    // of the zone can be read before it is needed.
+    this.runway = buildChunk(this.rng, pickPattern(this.rng, 0, zone.props.flight, zone.props.storm), this.materials, donors ? medleyZone(zone, donors[0], 0) : zone, { bare: true });
+    Object.assign(this.runway, { forks: false, padLane: null, branch: -1, easy: false });
+    this.runway.group.visible = false;
+    this.scene.add(this.runway.group);
+    this.variants.push(this.runway);
     this.relayPool.setZone(zone);
     this.swellPool.setZone(zone);
     this.capperPool.setZone(zone);
     this.raftPool.setZone(zone);
     this.floodPool.setZone(zone);
+    this.laserPool.setZone(zone);
+    this.popupPool.setZone(zone);
     this.finishGate.setZone(zone);
     this.reset();
   }
@@ -370,7 +378,7 @@ export class Track {
     // only that half of the pool is eligible. Before the first fork there is
     // no commitment yet and branch 0 is the main line.
     const branch = this.zone && this.zone.props.fork ? (this.branch ?? 0) : null;
-    const free = this.variants.filter((v) => !v.inUse && (branch === null || v.branch === branch));
+    const free = this.variants.filter((v) => v !== this.runway && !v.inUse && (branch === null || v.branch === branch));
     const forkDue = this.chunkIndex - this.lastFork >= FORK_EVERY;
     // Each rule narrows the pool only while something is left in it. The
     // branch filter above is the one that never relaxes.
@@ -399,7 +407,7 @@ export class Track {
   }
 
   _spawn(tier) {
-    const variant = this._freeVariant(tier);
+    const variant = this.chunkIndex === 1 ? this.runway : this._freeVariant(tier);
     if (!variant) return;
     variant.inUse = true;
     variant.group.visible = true;
@@ -430,6 +438,10 @@ export class Track {
           slot.features.push({ kind: 'gap', startZ: zStart - f.from, endZ: zStart - f.to, rafts: f.rafts, done: false });
         } else if (f.kind === 'flood') {
           slot.features.push({ kind: 'flood', floor: f.floor, startZ: zStart - f.from, endZ: zStart - f.from - FLOOD_LEN });
+        } else if (f.kind === 'laser') {
+          slot.features.push({ kind: 'laser', z: zStart - f.z, phase: f.phase, high: false, done: false });
+        } else if (f.kind === 'popup') {
+          slot.features.push({ kind: 'popup', a: f.a, b: f.b, x: LANE_X[f.a], z: zStart - f.z, phase: f.phase, done: false });
         } else if (f.kind === 'gust') {
           slot.features.push({ kind: 'gust', dir: f.dir, z: zStart - f.z, done: false });
         } else if (f.kind === 'wilt') {
@@ -476,7 +488,7 @@ export class Track {
     const relayZ = clearZ(zStart - CHUNK_LEN * 0.5, zStart, slot.features);
     const clearOfFinish = this.finishZ === null || relayZ > this.finishZ + 90;
     if (index > 0 && index % relayEvery(this.zone) === 0 && clearOfFinish) {
-      this.relays.push({ z: relayZ, slot: index, used: false });
+      this.relays.push({ z: relayZ, y: this._groundAt(slot, relayZ), slot: index, used: false });
     }
 
     // A power-up, offset from the RELAY so the two never land together and
@@ -486,12 +498,13 @@ export class Track {
     const allowed = this.zone.props.powers ?? POWER_KEYS;
     if (index > 1 && index % POWER_EVERY === 0 && allowed.length) {
       const key = allowed[this.rng.int(0, allowed.length - 1)];
+      const powerZ = clearZ(zStart - CHUNK_LEN * 0.28, zStart, slot.features, 7);
       this.powers.push({
         key,
         colour: POWERUPS[key].colour,
         x: LANE_X[this.rng.int(0, 2)],
-        y: this.zone.props.flight ? 2.8 : 1.5,
-        z: clearZ(zStart - CHUNK_LEN * 0.28, zStart, slot.features, 7),
+        y: this.zone.props.flight ? 2.8 : 1.5 + this._groundAt(slot, powerZ),
+        z: powerZ,
         slot: index,
       });
     }
@@ -524,6 +537,11 @@ export class Track {
     this.lastFork = last.index;
     this.frontZ = last.zStart - CHUNK_LEN;
     while (this.slots.length < ACTIVE) this._spawn(tier);
+  }
+
+  /** Height of the road at `z`: a trench is lower than the rest. */
+  _groundAt(slot, z) {
+    return slot.features.some((f) => f.kind === 'dive' && z < f.startZ && z > f.endZ) ? DIVE_Y : 0;
   }
 
   /** Whether a gate she has to slide under sits where the wave would land. */
@@ -571,6 +589,8 @@ export class Track {
     const ahead = this.nearFeatures(playerZ, 200);
     this.raftPool.update(ahead, time);
     this.floodPool.update(ahead, playerZ, speed);
+    this.laserPool.update(ahead, playerZ, time, speed);
+    this.popupPool.update(ahead, playerZ, time, speed);
     this.cellPool.update(this.cells, time);
     this.relayPool.update(this.relays, time);
     this.powerPool.update(this.powers, time);

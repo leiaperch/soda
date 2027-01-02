@@ -49,6 +49,8 @@ export const records = {
     const built = zones.filter((z) => z.built);
     const index = built.indexOf(zone);
     if (index <= 0) return true;
+    // A zone she has already run stays open when others are added before it.
+    if (this.zone(zone.id).bestDistance > 0) return true;
     return this.zone(built[index - 1].id).cleared;
   },
 

@@ -1,7 +1,8 @@
 import { Builder, disposeGroup } from '../core/builder.js';
 import { resolvePalette } from './props.js';
 import { FLOOR_Y, LANE_X } from './layout.js';
-import { crate, floodWater } from './soda/mechanics.js';
+import { usesFeature } from './zones.js';
+import { crate, floodWater, laserBeams, popupWindow } from './soda/mechanics.js';
 
 /**
  * Length of a drifting crate, along the road. It is moored to the far lip: any
@@ -64,7 +65,7 @@ class Pool {
 export class RaftPool extends Pool {
   constructor(scene, materials) { super(scene, materials, 8); }
 
-  setZone(zone) { this.build(zone, zone.props.feature === 'gap' || zone.props.medley ? (b, pal) => crate(b, pal, RAFT_LEN) : null); }
+  setZone(zone) { this.build(zone, usesFeature(zone, 'gap') ? (b, pal) => crate(b, pal, RAFT_LEN) : null); }
 
   update(features, time) {
     this.place(features.filter((f) => f.rafts).flatMap((f) => f.rafts.map((lane) => ({
@@ -87,5 +88,61 @@ export class FloodPool extends Pool {
       const level = Math.max(0, Math.min(1, (FLOOD_START - away) / FLOOD_RISE));
       return { x: 0, y: FLOOR_Y[f.floor] + FLOOD_SUNK * (1 - level), z: f.startZ, level };
     }).filter((spot) => spot.level > 0));
+  }
+}
+
+/** Top of the low beam and bottom of the high one: a jump clears the first, a slide the second. */
+export const LASER = { low: 0.85, high: 1.35 };
+/** Seconds between two switches, and how long before she arrives a fence stops switching. */
+const LASER_BEAT = 1.3;
+const LASER_HOLD = 2;
+
+/** THE CLUB: fences of light, low or high. */
+export class LaserPool {
+  constructor(scene, materials) {
+    this.low = new Pool(scene, materials, 8);
+    this.high = new Pool(scene, materials, 8);
+  }
+
+  setZone(zone) {
+    const on = usesFeature(zone, 'laser');
+    this.low.build(zone, on ? (b, pal) => laserBeams(b, pal, false) : null);
+    this.high.build(zone, on ? (b, pal) => laserBeams(b, pal, true) : null);
+  }
+
+  update(features, playerZ, time, speed) {
+    // Behind her it would sweep through the camera.
+    const fences = features.filter((f) => f.kind === 'laser' && f.z < playerZ + 0.4);
+    for (const f of fences) {
+      // Held once she is committed, so what she reads is what she meets.
+      f.held = playerZ - f.z <= speed * LASER_HOLD;
+      if (!f.held) f.high = (Math.floor(time / LASER_BEAT) + f.phase) % 2 === 0;
+    }
+    const at = (f) => ({ x: 0, y: 0, z: f.z });
+    this.low.place(fences.filter((f) => !f.high).map(at));
+    this.high.place(fences.filter((f) => f.high).map(at));
+  }
+}
+
+const POPUP_BEAT = 1.15;
+const POPUP_HOLD = 1.9;
+const POPUP_GLIDE = 9;
+
+/** THE DESKTOP: windows that hop from one lane to the next. */
+export class PopupPool extends Pool {
+  constructor(scene, materials) { super(scene, materials, 10); }
+
+  setZone(zone) { this.build(zone, usesFeature(zone, 'popup') ? (b, pal) => popupWindow(b, pal) : null); }
+
+  update(features, playerZ, time, speed) {
+    const dt = Math.min(0.05, Math.max(0, time - (this.seen ?? time)));
+    this.seen = time;
+    const windows = features.filter((f) => f.kind === 'popup' && f.z < playerZ + 3);
+    for (const f of windows) {
+      f.held = playerZ - f.z <= speed * POPUP_HOLD && f.to !== undefined;
+      if (!f.held) f.to = (Math.floor(time / POPUP_BEAT) + f.phase) % 2 ? f.b : f.a;
+      f.x += (LANE_X[f.to ?? f.a] - f.x) * Math.min(1, POPUP_GLIDE * dt);
+    }
+    this.place(windows.map((f) => ({ x: f.x, y: 0, z: f.z })));
   }
 }
